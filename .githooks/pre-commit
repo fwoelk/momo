@@ -1,0 +1,123 @@
+#!/usr/bin/env bash
+# Before a commit that changes Markdown, checks that every relative link and image resolves (tools/check-docs.sh).
+# Before a commit that changes a shell script (start-xr-claw-services.sh, tools/**.sh), checks its syntax and runs tools/test/*-test.sh
+# (about 15 s; they run on the working tree, not on the staged content).
+# Before any commit, checks that no staged file or C# type is named with a multi-word term of a GLOSSARY.md `_Avoid_:` line (tools/check-avoid-terms.sh).
+# Before a commit that deletes a C# file, checks that no doc still names its class in backticks (tools/check-deleted-names.sh).
+# Before a commit that changes C# code, checks that no `is { } x` or `is X x` follows a Unity lookup (tools/check-fake-null.sh).
+# Before a commit that changes a USS stylesheet, checks that its selectors are ones USS supports (tools/check-uss.sh).
+# Before a commit that changes C# code, compiles the solution Unity generates (<folder name>.slnx), without the Editor; the Unity
+# analyzers in it stop on ?. , ?? and is null on Unity objects (Assets/.editorconfig).
+# It builds what is committed: unstaged changes to C# files are set aside meanwhile and put back afterwards.
+# Skip it once with `git commit --no-verify`.
+# Turn it on in a clone with: git config core.hooksPath .githooks
+cd "$(git rev-parse --show-toplevel)" || exit 1
+
+# Runs a test and, when it fails, prints the end of its output (without the "ok" lines): a test that fails only now and then leaves its reason.
+run_test() {
+    local name=$1 out; shift
+    out=$("$@" 2>&1) && return
+    echo "pre-commit: $name fails; commit stopped. The end of its output:"
+    grep -v '^ok' <<< "$out" | tail -20
+    exit 1
+}
+
+staged_sh=$(git diff --cached --name-only --diff-filter=ACMR -- 'start-xr-claw-services.sh' 'tools/*.sh')
+if [ -n "$staged_sh" ]; then
+    while IFS= read -r f; do
+        bash -n "$f" || { echo "pre-commit: $f has a syntax error; commit stopped."; exit 1; }
+    done <<< "$staged_sh"
+    for t in tools/test/*-test.sh; do
+        run_test "$t" env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE bash "$t"
+    done
+fi
+
+staged_plugin=$(git diff --cached --name-only --diff-filter=ACMR -- 'openclaw-plugin/')
+if [ -n "$staged_plugin" ] && [ -f openclaw-plugin/package.json ]; then
+    if command -v npm >/dev/null && [ -d openclaw-plugin/node_modules ]; then
+        run_test "openclaw-plugin's npm test" npm --prefix openclaw-plugin test --silent
+    fi
+fi
+
+tools/check-avoid-terms.sh || {
+    echo "pre-commit: a staged file is named with a term that GLOSSARY.md says to avoid; commit stopped."
+    exit 1
+}
+
+tools/check-fake-null.sh || {
+    echo "pre-commit: a staged C# file matches a pattern on a Unity lookup; commit stopped."
+    exit 1
+}
+
+tools/check-uss.sh || {
+    echo "pre-commit: a staged stylesheet uses a selector USS does not support; commit stopped."
+    exit 1
+}
+
+tools/check-deleted-names.sh || {
+    echo "pre-commit: a doc names the class of a C# file this commit deletes; update the doc. Commit stopped."
+    exit 1
+}
+
+[ -z "$(git diff --cached --name-only --diff-filter=ACMR -- '*.md')" ] || tools/check-docs.sh || {
+    echo "pre-commit: a relative link in the staged Markdown does not resolve; commit stopped."
+    exit 1
+}
+
+[ -z "$(git diff --cached --name-only --diff-filter=ACMR -- 'Assets/*.cs' 'Assets/*.asmdef')" ] && exit 0
+
+# Unity names the solution after the folder: XRClaw.slnx in the main checkout, XRClaw-<branch>.slnx in a worktree.
+solution="$(basename "$PWD").slnx"
+if ! command -v dotnet >/dev/null || [ ! -f "$solution" ]; then
+    echo "pre-commit: dotnet or $solution is missing (Unity generates it when the Editor opens the project); compile check skipped."
+    exit 0
+fi
+
+if [ -e Directory.Build.targets ]; then
+    echo "pre-commit: Directory.Build.targets exists; the hook writes its own while it builds. Commit stopped."
+    exit 1
+fi
+
+# A file with unstaged changes is built as staged: it is copied aside, replaced by its staged content, and copied back
+# afterwards (git stash can't put back the changes of a partly staged file without a conflict).
+backup=$(mktemp -d)
+unstaged=$(git diff --name-only --diff-filter=M -- 'Assets/*.cs' 'Assets/*.asmdef')
+restore() {
+    while IFS= read -r f; do [ -n "$f" ] && cp -p "$backup/$f" "$f"; done <<< "$unstaged"
+    rm -rf "$backup" Directory.Build.targets
+}
+trap restore EXIT
+
+# Only Unity adds new files to the project files. Until it has, a temporary Directory.Build.targets (MSBuild imports it
+# into every project) adds each file in the index they lack (new here, or pulled) to the project of the assembly it
+# belongs to: the nearest .asmdef above it, else Assembly-CSharp(-Editor).
+missing=$(comm -23 <(git ls-files --cached -- 'Assets/*.cs' | sort) \
+    <(grep -ho 'Compile Include="[^"]*"' *.csproj | sed 's/Compile Include="//; s/"$//' | sort -u))
+if [ -n "$missing" ]; then
+    {
+        echo "<Project>"
+        while IFS= read -r f; do
+            dir=$(dirname "$f") project=
+            while [ "$dir" != . ] && [ -z "$project" ]; do
+                asmdef=$(ls "$dir"/*.asmdef 2>/dev/null | head -1)
+                [ -n "$asmdef" ] && project=$(basename "$asmdef" .asmdef)
+                dir=$(dirname "$dir")
+            done
+            [ -z "$project" ] && { [[ "$f" == */Editor/* ]] && project=Assembly-CSharp-Editor || project=Assembly-CSharp; }
+            echo "  <ItemGroup Condition=\"'\$(MSBuildProjectName)' == '$project'\"><Compile Include=\"$f\" /></ItemGroup>"
+        done <<< "$missing"
+        echo "</Project>"
+    } > Directory.Build.targets
+fi
+while IFS= read -r f; do
+    [ -z "$f" ] && continue
+    mkdir -p "$backup/$(dirname "$f")"
+    cp -p "$f" "$backup/$f" && git show ":$f" > "$f" || exit 1
+done <<< "$unstaged"
+
+grep -q Microsoft.Unity.Analyzers *.csproj ||
+    echo "pre-commit: the project files lack the Unity analyzers (VS Code Unity extension), so ?. and ?? on Unity objects go unchecked."
+if ! dotnet build "$solution" -v q -nologo -clp:ErrorsOnly; then
+    echo "pre-commit: the C# code does not compile; commit stopped."
+    exit 1
+fi

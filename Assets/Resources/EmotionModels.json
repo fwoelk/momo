@@ -1,0 +1,16 @@
+{
+  "_comment": "Typical PAD points of the emotion categories of Plutchik's emotion model (docs/adr/0006, docs/adr/0018). Plutchik did not define his categories in PAD space: each point is the rating of the category's word by Warriner et al. (2013), who rate valence (pleasure), arousal and dominance from 1 to 9, mapped to -1..1 with (x - 5) / 4. Anticipation is rated close to neutral. Neutral is not listed: every model has it, at the neutral point. axisWeights scale the axes when distances are measured. Read by EmotionTranslationPlutchik.cs and tools/tts/evaluate.py.",
+  "plutchik": {
+    "axisWeights": [1, 1, 1],
+    "categories": [
+      { "name": "joy", "pad": [0.8025, 0.1375, 0.5] },
+      { "name": "trust", "pad": [0.56, -0.175, 0.4875] },
+      { "name": "fear", "pad": [-0.5175, 0.285, -0.42] },
+      { "name": "surprise", "pad": [0.61, 0.3925, 0.0425] },
+      { "name": "sadness", "pad": [-0.65, -0.5475, -0.29] },
+      { "name": "disgust", "pad": [-0.42, 0, -0.04] },
+      { "name": "anger", "pad": [-0.625, 0.2325, 0.035] },
+      { "name": "anticipation", "pad": [0.065, 0.0975, 0.1325] }
+    ]
+  }
+}

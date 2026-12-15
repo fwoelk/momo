@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Sources tools/unity-env.sh in a scratch repo: the Editor folder, adb and aapt2 come from ProjectVersion.txt, the
+# overrides win, and a missing version file stops with a message.
+#   tools/test/unity-env-test.sh
+set -uo pipefail
+repo=$(cd "$(dirname "$0")/../.." && pwd)
+scratch=$(mktemp -d); trap 'rm -rf "$scratch"' EXIT
+mkdir -p "$scratch/tools" "$scratch/ProjectSettings"
+cp "$repo/tools/unity-env.sh" "$scratch/tools/"
+printf 'm_EditorVersion: 6000.9.9f1\nm_EditorVersionWithRevision: 6000.9.9f1 (abc)\n' > "$scratch/ProjectSettings/ProjectVersion.txt"
+# An Editor folder with two build-tools versions: the highest wins, not the first alphabetically.
+for v in 34.0.0 36.0.0; do
+    mkdir -p "$scratch/ed/PlaybackEngines/AndroidPlayer/SDK/build-tools/$v"
+    : > "$scratch/ed/PlaybackEngines/AndroidPlayer/SDK/build-tools/$v/aapt2"
+done
+
+pass=0 fail=0
+# check <name> <expected exit> <expected output regex> [VAR=value ...]: prints $editor, $ADB and $AAPT2 after sourcing
+check() {
+    local name=$1 code=$2 re=$3; shift 3
+    local out; out=$(env -u UNITY_EDITOR_DIR -u ADB -u AAPT2 "$@" bash -c '. "$0/tools/unity-env.sh" && echo "$editor $ADB $AAPT2"' "$scratch" 2>&1); local got=$?
+    if [ $got = "$code" ] && grep -Eq -- "$re" <<<"$out"; then pass=$((pass+1)); echo "ok   $name"; else fail=$((fail+1)); echo "FAIL: $name (exit $got)"; echo "$out" | sed 's/^/    /'; fi
+}
+
+check "the Editor folder is the version of ProjectVersion.txt" 0 "^/Applications/Unity/Hub/Editor/6000.9.9f1 " X=1
+check "adb is in the Android SDK of that Editor" 0 " /Applications/Unity/Hub/Editor/6000.9.9f1/PlaybackEngines/AndroidPlayer/SDK/platform-tools/adb( |$)" X=1
+check "UNITY_EDITOR_DIR overrides the version" 0 "^/x /x/PlaybackEngines/" UNITY_EDITOR_DIR=/x
+check "ADB overrides adb" 0 " /my/adb( |$)" ADB=/my/adb
+check "aapt2 is the one of the highest build-tools version" 0 "ed/PlaybackEngines/AndroidPlayer/SDK/build-tools/36.0.0/aapt2$" UNITY_EDITOR_DIR="$scratch/ed"
+check "AAPT2 overrides aapt2" 0 " /my/aapt2$" UNITY_EDITOR_DIR="$scratch/ed" AAPT2=/my/aapt2
+check "an Editor folder without build-tools leaves AAPT2 empty" 0 "adb $" UNITY_EDITOR_DIR=/x
+rm "$scratch/ProjectSettings/ProjectVersion.txt"
+check "a missing ProjectVersion.txt stops with a message" 1 "Cannot read the Unity version.*set UNITY_EDITOR_DIR" X=1
+check "UNITY_EDITOR_DIR needs no ProjectVersion.txt" 0 "^/x " UNITY_EDITOR_DIR=/x
+
+echo "$pass passed, $fail failed"
+[ $fail = 0 ]

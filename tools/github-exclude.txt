@@ -1,0 +1,2 @@
+# Paths (git pathspecs, one per line) that tools/publish-github.sh leaves out of the GitHub snapshot.
+.claude

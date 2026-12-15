@@ -1,0 +1,16 @@
+{
+  "_comment": "Style instructions of the Qwen3-TTS model (docs/adr/0018) for the emotion categories of Plutchik's model and neutral, in three strengths: slightly below the intensity slightlyBelow, very from veryFrom, plain between. A category that is not listed gets the wording of neutral. Read by QwenTtsServerTTS.cs and tools/tts/evaluate.py.",
+  "slightlyBelow": 0.5,
+  "veryFrom": 0.85,
+  "categories": [
+    { "name": "neutral", "slightly": "Neutral, even tone.", "plain": "Neutral, even tone.", "very": "Neutral, even tone." },
+    { "name": "joy", "slightly": "Slightly joyful, happy and cheerful.", "plain": "Joyful, happy and cheerful.", "very": "Very joyful, happy and cheerful." },
+    { "name": "trust", "slightly": "Slightly calm and relaxed.", "plain": "Calm and relaxed.", "very": "Very calm and relaxed." },
+    { "name": "fear", "slightly": "Slightly afraid and nervous.", "plain": "Afraid and nervous.", "very": "Very afraid and nervous." },
+    { "name": "surprise", "slightly": "Slightly surprised and amazed.", "plain": "Surprised and amazed.", "very": "Very surprised and amazed." },
+    { "name": "sadness", "slightly": "Slightly sad and quiet.", "plain": "Sad and quiet.", "very": "Very sad and quiet." },
+    { "name": "disgust", "slightly": "Slightly disgusted.", "plain": "Disgusted.", "very": "Very disgusted." },
+    { "name": "anger", "slightly": "Slightly angry and annoyed.", "plain": "Angry and annoyed.", "very": "Very angry and annoyed." },
+    { "name": "anticipation", "slightly": "Slightly curious and interested.", "plain": "Curious and interested.", "very": "Very curious and interested." }
+  ]
+}

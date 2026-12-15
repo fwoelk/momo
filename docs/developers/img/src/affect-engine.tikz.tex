@@ -1,0 +1,34 @@
+% Affect engine dataflow, drawn at column width with 8 pt text.
+% Needs \usepackage{tikz} and \usetikzlibrary{positioning} in the preamble.
+\begin{tikzpicture}[
+    font=\footnotesize,
+    box/.style={draw, rounded corners=2pt, align=center, inner sep=3pt,
+                minimum width=#1},
+    box/.default=0.24\columnwidth,
+    state/.style={draw, align=center, inner sep=3pt, minimum width=0.26\columnwidth},
+    flow/.style={->, >=stealth, thick},
+    decay/.style={->, >=stealth, dashed},
+    num/.style={font=\scriptsize\bfseries, circle, draw, inner sep=0.8pt, fill=white}
+]
+% Affect state: temperament, mood, current emotion (top to bottom)
+\node[state] (T) {Temperament $\mathbf{T}$};
+\node[state, below=5mm of T] (M) {Mood $\mathbf{M}$};
+\node[state, below=5mm of M] (C) {Current emotion $\mathbf{C}$};
+\node[draw, rounded corners=2pt, fit=(T)(M)(C), inner sep=4pt,
+      label={[font=\scriptsize]above:Affect state}] (S) {};
+
+\draw[decay] (M) -- (T);
+\draw[decay] (C) -- (M);
+
+% Neighbours
+\node[box, left=8mm of C] (voice) {Voice emotion\\(from speech)};
+\node[box, right=8mm of S, yshift=-6mm, minimum height=18mm] (agent) {Agent\\(LLM)};
+\node[box, above=6mm of agent] (prompt) {Message\\(text)};
+\node[box, below=7mm of C] (face) {Posture, facial and\\vocal expression};
+
+\draw[flow] (prompt) -- (agent);
+\draw[flow] (voice) -- node[num] {1} (C);
+\draw[flow] (M.east) -- node[num] {2} (M.east -| agent.west);
+\draw[flow] (agent.west |- C.east) -- node[num] {3} (C.east);
+\draw[flow] (C) -- node[num] {4} (face);
+\end{tikzpicture}

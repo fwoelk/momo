@@ -1,0 +1,29 @@
+{
+  "id": "xrclaw",
+  "name": "XR Claw",
+  "description": "Tools and HTTP routes for the xrclaw agent and XR Claw shared workspace (ADR 0014, ADR 0021).",
+  "version": "0.1.0",
+  "configSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+  },
+  "activation": {
+    "onStartup": true
+  },
+  "contracts": {
+    "tools": [
+      "report_user",
+      "report_emotion",
+      "gesture",
+      "report_lesson",
+      "open_workspace_item",
+      "update_workspace_item",
+      "close_workspace_item",
+      "list_workspace_items",
+      "scroll_workspace_item",
+      "get_workspace_item_scroll",
+      "look"
+    ]
+  }
+}

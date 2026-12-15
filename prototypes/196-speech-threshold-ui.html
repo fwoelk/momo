@@ -1,0 +1,552 @@
+<!-- PROTOTYPE #196 - throwaway. Question: how should the Diagnostics tab's Microphone section show today's voice activity detection?
+     Three variants of the Microphone section in the Settings window's Diagnostics tab, switchable with the bar at the bottom (#A, #B, #C, or ← →).
+     The detector below is today's rule (UtteranceDetector.cs): background noise level = quietest frame of the last 5 s,
+     speech threshold = max(background noise level × 4, 0.002), 1 s pause ends an utterance, 30 s cut. Signals are simulated. -->
+<title>Speech Threshold Prototype</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    /* UiKit.Colors (#134) */
+    --surface: #d9dce4; --card: #eceef5; --neutral: #dfe2e8; --text: #1d1c22; --dim: rgba(29, 28, 34, 0.55);
+    --accent: #2b2a30; --accent-text: #ffffff; --done: #398c36; --failed: #c93a3a; --hot: #d8453f; --handle: #f8f9fa;
+    /* additions for the graph, proposed */
+    --bgline: #2f6fd0; --thrline: #d8453f; --stat: #8a6d00; --utt: rgba(43, 42, 48, 0.10); --uttnoise: rgba(201, 58, 58, 0.10);
+    --zero: #7a43c8;
+    /* the stage around the windows */
+    --stage: #181b20; --stage-text: #e0e3ea; --stage-dim: #9aa0ad;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--stage); color: var(--stage-text); font: 14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    padding-block: 20px 90px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  header { max-width: 860px; margin: 0 auto 18px; display: grid; gap: 6px; }
+  header h1 { margin: 0; font-size: 19px; font-weight: 600; color: #fff; }
+  header p { margin: 0; color: var(--stage-dim); font-size: 13px; line-height: 1.45; }
+  .stage { display: flex; flex-wrap: wrap; gap: 28px; justify-content: center; align-items: flex-start; }
+  .col { display: grid; gap: 14px; justify-items: center; min-width: 0; }
+  .label { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: #7b8290; font-weight: 600; }
+
+  /* Settings window, 400 × 500 canvas pixels (UiKit.WindowSize) */
+  .win { width: 400px; max-width: 100%; height: 500px; background: var(--surface); color: var(--text); border-radius: 24px; display: flex; flex-direction: column;
+    overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,.45); }
+  .tabs { display: flex; gap: 8px; padding: 14px 16px 8px; }
+  .tab { flex: 1; text-align: center; padding: 7px 8px; border-radius: 8px; font: 500 13px inherit; font-family: inherit; color: var(--dim); background: none; border: 0; cursor: pointer; }
+  .tab:disabled { cursor: default; }
+  .tab.on { background: var(--accent); color: var(--accent-text); font-weight: 600; }
+  .page { flex: 1; overflow-y: auto; padding: 6px 16px 16px; display: flex; flex-direction: column; gap: 8px; }
+  .page[hidden] { display: none; }
+  .page::-webkit-scrollbar { width: 6px; } .page::-webkit-scrollbar-thumb { background: rgba(0,0,0,.15); border-radius: 3px; }
+  .card { background: var(--card); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+  .title { font-size: 13px; font-weight: 700; margin: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .title small { font-weight: 500; color: var(--dim); font-size: 11px; }
+  .body { font-size: 12px; line-height: 1.4; }
+  .dim { color: var(--dim); }
+  .mono { font-variant-numeric: tabular-nums; }
+  .slider { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+  .slider span:first-child { width: 72px; }
+  .track { flex: 1; height: 6px; background: var(--accent); border-radius: 3px; position: relative; }
+  .track i { position: absolute; top: 50%; width: 14px; height: 14px; border-radius: 50%; background: var(--handle); transform: translate(-50%, -50%); box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { border: 0; background: var(--neutral); color: var(--text); border-radius: 8px; padding: 4px 9px; font: 500 11px inherit; font-family: inherit; cursor: pointer; }
+  .chip.on { background: var(--accent); color: var(--accent-text); }
+  .chip:focus-visible, button:focus-visible { outline: 2px solid var(--bgline); outline-offset: 1px; }
+  .pill { display: inline-block; border-radius: 6px; padding: 1px 6px; font-size: 10.5px; font-weight: 600; }
+  .pill.min { background: rgba(216, 69, 63, .14); color: var(--hot); }
+  .pill.fill { background: rgba(43, 42, 48, .10); color: var(--text); }
+  canvas { display: block; width: 100%; }
+  .kv { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; font-size: 12px; align-items: baseline; }
+  .kv b { font-weight: 500; color: var(--dim); }
+  .sw { display: inline-block; width: 10px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 5px; }
+  .utts { display: grid; gap: 4px; }
+  .utt { display: grid; grid-template-columns: 22px 1fr; gap: 6px; align-items: center; font-size: 11.5px; background: rgba(255,255,255,.55); border-radius: 8px; padding: 5px 8px 5px 5px; }
+  .utt .meta { color: var(--dim); font-size: 10.5px; }
+  .utt.sel { box-shadow: inset 0 0 0 1.5px var(--accent); }
+  .play { width: 22px; height: 22px; border-radius: 50%; border: 0; background: var(--neutral); color: var(--text); cursor: pointer; font-size: 9px; padding: 0; }
+  .play:hover { background: #d3d7df; }
+  .empty { color: var(--failed); font-weight: 600; }
+  .row { display: flex; gap: 10px; align-items: stretch; }
+  .note { font-size: 10.5px; color: var(--dim); line-height: 1.35; }
+
+  /* Status window, as today (StatusWindow: 240 wide; button row 30 high: gear, mic with a thin level bar, chat; status line of
+     two lines; stage icons, transcribing over analysing; title bar with the close button below the window). Unchanged layout. */
+  .status { width: 240px; background: var(--surface); color: var(--text); border-radius: 18px; padding: 6px 8px 8px; box-shadow: 0 10px 30px rgba(0,0,0,.4); display: grid; gap: 6px; }
+  .status .bar { display: flex; justify-content: center; gap: 10px; height: 30px; }   /* RowButton(-55), (-15), (25): 30 wide, 10 apart */
+  .status .btn { width: 30px; height: 30px; border-radius: 10px; background: var(--card); display: grid; place-items: center; font-size: 13px; position: relative; overflow: hidden; color: var(--text); }   /* icons tinted Colors.Text; the mic Colors.Failed */
+  .status .btn.mic { color: var(--failed); border: 0; padding: 0; font: inherit; font-size: 13px; cursor: pointer; }
+  .status .btn.mic.muted { color: var(--dim); }
+  .status .btn.mic.muted::after { content: ""; position: absolute; left: 0; width: 30px; top: 13.5px; height: 3px; background: var(--dim); transform: rotate(-45deg); }   /* the Cross: 30 × 3, 45° */
+  .status .btn .icon { width: 24px; height: 24px; }
+  .status .stages .icon { width: 18px; height: 18px; }
+  .titlebar .icon { width: 16px; height: 16px; }
+  .status .lvl { position: absolute; left: 3px; right: 3px; bottom: 2px; height: 3px; }
+  .status .lvl i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--dim); }
+  .status .line { min-height: 32px; font-size: 12px; line-height: 16px; padding-left: 6px; }
+  .status .stages { display: flex; align-items: center; gap: 4px; padding-left: 6px; color: var(--dim); font-size: 11px; }
+  .status .stages .ic { width: 22px; height: 22px; border-radius: 6px; background: var(--card); display: grid; place-items: center; font-size: 10px; }
+  .status .stages .ic { color: var(--dim); }
+  .status .stages .ic.busy { color: var(--text); animation: pulse 0.9s ease-in-out infinite alternate; }
+  @keyframes pulse { from { opacity: 1; } to { opacity: 0.35; } }
+  .status .stages .pair { display: grid; gap: 4px; }
+
+  /* The app's icons (Assets/Resources, Material Symbols, Apache License 2.0; AnalysedIcon drawn for the project), white PNGs tinted like RawImage.color */
+  .icon { display: inline-block; background: currentColor; -webkit-mask: var(--m) center / contain no-repeat; mask: var(--m) center / contain no-repeat; }
+  .i-MicIcon { --m: url(data:image/png;base64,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); }
+  .i-GearIcon { --m: url(data:image/png;base64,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); }
+  .i-ChatIcon { --m: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAAACXBIWXMAACdeAAAnXgHPwViOAAAAGXRFWHRTb2Z0d2FyZQB3d3cuaW5rc2NhcGUub3Jnm+48GgAAAydJREFUeJzt2z+PDVEch/FnRSTYbEd0EqISySYk3oBGJQqd90ElZzta8QpUEomIRqHWEQqJiggVOmHFFq4C9c65/86Z+T6fZpuZ2V/ye3Zn5+69G7PZDOU60HoAtWUA4QwgnAGEM4BwBhDOAMIZQDgDCHdwCdc4DGwDx4FDS7ie9rcHfAFeAz8XudAiAZwEdoBrwJFFhtDcdoGHwC3g4zwX2JjzfwGXgQfA1jwna+l+ANeBx7UnzhPAFeAR/v3Qm9/AVeBJzUm1AZwE3gCbNSdpbb4DZ6m4HdT+FO/g8nu2yd8dDVbzG+Aw8BU4WjmU1msXOPbv675qfgNs4/LH4AhwbujBNQEcr59FjZwYemBNAL7IMx6Dd+WjXDgDCGcA4QwgnAGEM4BwBhDOAMIZQDgDCGcA4Qwg3DLeFbyo060HaOxdy2/eQwDvWw+QzFtAOAMIZwDhDCCcAYQzgHA9PAY2fQ5O10MAp1oPkMxbQDgDCGcA4QwgnAGEM4BwBhCuh9cBbrYeoLHbLb95DwHcaT1AY00D8BYQzgDCGUA4AwhnAOEMIFwPj4FNH4PS9RDAjdYDJPMWEM4AwhlAOAMIZwDhDCCcAYTr4XWAl60HGGALONN6iFXoIYALrQcY4BLwrPUQq+AtIJwBhDOAcAYQzgDCGUC4Hh4Dz7ceYIBJvgYAfQTwovUAybwFhDOAcAYQzgDCGUA4AwhnAOEMIJwBhDOAcAYQzgDCGcA0fRt6oAFM06ehBxrA9HwE3g492ACm5y4wG3qwAUzLK+BezQkGMB0fgCvAr5qTDGAangEXqfjj778e3hOoenvAZ+A5cB94Ou+FWgdQgJ3GM0RreQsouPzmWgVQcPldaBFAweV3Y90BFFx+V9YZQMHld2ddARRcfpfWEUDB5Xdr1QEUXH7XVhlAweV3b1UBFFz+KKwigILLH41lB1Bw+aOyzAAKLn90lhVAweWP0jICKLj80Vo0gILLH7VFAii4/NGbN4CCy5+EeQIouPzJqA2g4PInZWM2G/whki0qPnSocagJQBPkB0PCGUA4AwhnAOEMIJwBhDOAcAYQzgDC/QF/ZFmkCHfb/QAAAABJRU5ErkJggg==); }
+  .i-CloseIcon { --m: url(data:image/png;base64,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); }
+  .i-HeardIcon { --m: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAAAIGNIUk0AAHomAACAhAAA+gAAAIDoAAB1MAAA6mAAADqYAAAXcJy6UTwAAAAGYktHRAD/AP8A/6C9p5MAAAAJcEhZcwAAJ14AACdeAc/BWI4AAAAHdElNRQfqChADICG6CVffAAAAJXRFWHRkYXRlOmNyZWF0ZQAyMDI2LTEwLTE2VDAzOjMyOjMzKzAwOjAwUIdiHwAAACV0RVh0ZGF0ZTptb2RpZnkAMjAyNi0xMC0xNlQwMzozMjozMyswMDowMCHa2qMAAAAodEVYdGRhdGU6dGltZXN0YW1wADIwMjYtMTAtMTZUMDM6MzI6MzMrMDA6MDB2z/t8AAAAGXRFWHRTb2Z0d2FyZQB3d3cuaW5rc2NhcGUub3Jnm+48GgAAAbVJREFUeNrt3FFqg0AUQNGxdIvtJts9mh3EH8fR3HN+A/KUi0J4zLbv+6Dra/UArCWAOAHECSBOAHECiBNAnADiBBD3vXqABX4Ofv9bPeCVtuBfwUc3vK0e8Eo+AXECiBNAnADiBBAngDgBxAkgTgBxAogTQJwA4gQQJ4A4AcQJIE4AcQKIE0CcAOLuvBX8tOXNp807xvAGyBNAnADiBBAngDgBxAkgTgBxAogTQJwA4gQQJ4A4AcQJIE4AcQKIE0CcAOIEEHfGUujR0apHR7Py3tTne8ZRsbO2YV137nXHGD4BeQKIE0CcAOIEECeAOAHECSBOAHECiBNAnADiBBAngDgBxAkgTgBxAogTQNwZS6H/q2/iw019vmcshc7ytCVLR8XyPAKIE0CcAOIEECeAOAHECSBOAHECiBNAnADiBBAngDgBxAkgTgBxAogTQJwA4s7YCp7llkuUHzTvGMMbIE8AcQKIE0CcAOIEECeAOAHECSBOAHECiBNAnADiBBAngDgBxAkgTgBxAogTQNydl0Jn+V09wJ3c+ahYLuATECeAOAHECSBOAHECiBNAnADiBBD3AkzEH6nwZv/dAAAAAElFTkSuQmCC); }
+  .i-TranscribedIcon { --m: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAAAIGNIUk0AAHomAACAhAAA+gAAAIDoAAB1MAAA6mAAADqYAAAXcJy6UTwAAAAGYktHRAD/AP8A/6C9p5MAAAAJcEhZcwAAJ14AACdeAc/BWI4AAAAHdElNRQfqChADICIjAAZlAAAAJXRFWHRkYXRlOmNyZWF0ZQAyMDI2LTEwLTE2VDAzOjMyOjM0KzAwOjAwlSBckQAAACV0RVh0ZGF0ZTptb2RpZnkAMjAyNi0xMC0xNlQwMzozMjozNCswMDowMOR95C0AAAAodEVYdGRhdGU6dGltZXN0YW1wADIwMjYtMTAtMTZUMDM6MzI6MzQrMDA6MDCzaMXyAAAAGXRFWHRTb2Z0d2FyZQB3d3cuaW5rc2NhcGUub3Jnm+48GgAAAWxJREFUeNrt3MEJgDAQAEEj9t9y7MEEguzMX/GxHBg8x5zzous+/QCcJYA4AcQJIE4AcQKIE0CcAOIEECeAOAHECSBOAHECiBNAnADiBBAngDgBxAkgTgBxAogTQJwA4gQQJ4A4AcQJIE4AcQKIE0Dcs+EefjBw1li52ASIE0CcAOIEECeAOAHECSBuxznA0nsoZ5kAcQKIE0CcAOIEECeAOAHECSBOAHECiBNAnADiBBAngDgBxAkgTgBxAogTQJzdwP+zG8h3AogTQJwA4gQQJ4A4AcTZDYwzAeIEECeAOAHECSBOAHECiBNAnADiBBAngDgBxAkgTgBxAogTQJwA4gQQJ4A4u4Hrfv1NpAkQJ4A4AcQJIE4AcQKIE0Cc3cA4EyBOAHECiBNAnADiBBAngDgBxAkgTgBxAogTQJwA4gQQJ4A4AcQJIE4AcQKIE0CcAOIEECeAOAHECSBOAHECiBNAnADiBBAngLgXbL8HDHVMQXUAAAAASUVORK5CYII=); }
+  .i-AnalysedIcon { --m: url(data:image/png;base64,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); }
+  .i-ThinkingIcon { --m: url(data:image/png;base64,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); }
+  .i-SpokenIcon { --m: url(data:image/png;base64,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); }
+  .titlebar { width: 240px; display: flex; justify-content: flex-end; }
+  .titlebar span { width: 22px; height: 22px; border-radius: 50%; background: var(--surface); color: var(--text); display: grid; place-items: center; font-size: 12px; }
+
+  /* Controls of the simulation (not part of the design) */
+  .sim { width: 300px; max-width: 100%; display: grid; gap: 10px; font-size: 12.5px; color: var(--stage-text); }
+  .sim h2 { margin: 0; font-size: 13px; color: #fff; }
+  .sim p { margin: 0; color: var(--stage-dim); line-height: 1.45; }
+  .sim .btns { display: flex; flex-wrap: wrap; gap: 6px; }
+  .sim button { font: inherit; font-size: 12px; border: 1px solid #3a404b; background: #232830; color: var(--stage-text); padding: 6px 10px; border-radius: 8px; cursor: pointer; }
+  .sim button.on { background: #e0e3ea; color: #181b20; border-color: #e0e3ea; }
+  .sim button.big { background: #2f6fd0; border-color: #2f6fd0; color: #fff; font-weight: 600; }
+  .variant-note { background: #232830; border: 1px solid #3a404b; border-radius: 10px; padding: 10px 12px; color: var(--stage-dim); line-height: 1.45; }
+  .variant-note b { color: #fff; }
+
+  /* Prototype switcher */
+  .switcher { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: flex; gap: 4px; align-items: center;
+    background: #ffd84d; color: #111; border-radius: 999px; padding: 5px; box-shadow: 0 6px 24px rgba(0,0,0,.5); font-size: 13px; font-weight: 600; z-index: 10; }
+  .switcher button { border: 0; background: #111; color: #ffd84d; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; font-size: 14px; }
+  .switcher span { padding: 0 10px; white-space: nowrap; }
+  @media (prefers-reduced-motion: reduce) { .status .stages .ic.busy { animation: none; } }
+</style>
+
+<header>
+  <h1>#196 · VAD tab of the Settings window</h1>
+  <p>Throwaway prototype. Today's voice activity detection runs live on simulated room sounds; nothing about the detection is changed. Pick a room, press <b>Speak</b>, press <b>Restart app</b> to watch the background noise detection window fill. Three layouts of the Microphone section: switch with the yellow bar or ← →.</p>
+</header>
+
+<div class="stage">
+  <div class="col">
+    <div class="label" id="winLabel">Settings window · VAD</div>
+    <div class="win">
+      <div class="tabs" role="tablist"><button type="button" class="tab" disabled>Settings</button><button type="button" class="tab" disabled>TTS</button><button type="button" class="tab on" data-tab="vad" role="tab">VAD</button><button type="button" class="tab" data-tab="diag" role="tab">Diagnostics</button></div>
+      <div class="page" id="pageVad">
+        <div class="card" id="mic"></div>
+      </div>
+      <div class="page" id="pageDiag" hidden>
+        <div class="card">
+          <div class="title">Face</div>
+          <div class="slider"><span>Pleasure</span><div class="track"><i style="left:62%"></i></div></div>
+          <div class="slider"><span>Arousal</span><div class="track"><i style="left:48%"></i></div></div>
+          <div class="slider"><span>Dominance</span><div class="track"><i style="left:55%"></i></div></div>
+          <div class="body dim">Emotion: content (shortened in this prototype)</div>
+        </div>
+        <div class="card"><div class="title">Voice emotion</div><div class="body" id="voiceEmotion">n.a.</div></div>
+        <div class="card"><div class="title">Voice recognition</div><div class="body dim">Jane 0.71 (sure), Anna 0.28</div></div>
+        <div class="note" style="padding:0 4px">The Microphone section has moved to the VAD tab.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col">
+    <div class="label">Status window</div>
+    <div class="status">
+      <div class="bar"><span class="btn"><i class="icon i-GearIcon"></i></span><button type="button" class="btn mic" id="micBtn" aria-label="Mute the microphone"><i class="icon i-MicIcon"></i><span class="lvl"><i id="statusLevel"></i></span></button><span class="btn"><i class="icon i-ChatIcon"></i></span></div>
+      <div class="line" id="statusLine"></div>
+      <div class="stages"><span class="ic" id="stL"><i class="icon i-HeardIcon"></i></span>›<span class="pair"><span class="ic" id="stT"><i class="icon i-TranscribedIcon"></i></span><span class="ic"><i class="icon i-AnalysedIcon"></i></span></span>›<span class="ic"><i class="icon i-ThinkingIcon"></i></span>›<span class="ic"><i class="icon i-SpokenIcon"></i></span></div>
+    </div>
+    <div class="titlebar"><span><i class="icon i-CloseIcon"></i></span></div>
+
+    <div class="sim">
+      <div class="label" style="justify-self:start">Simulation (not part of the design)</div>
+      <h2>Room</h2>
+      <div class="btns" id="rooms"></div>
+      <p id="roomNote"></p>
+      <div class="btns">
+        <button type="button" class="big" id="speak">Speak a sentence</button>
+        <button type="button" id="restart">Restart app</button>
+        <button type="button" id="pause">Pause</button>
+      </div>
+      <h2>Level bar in the mic button</h2>
+      <div class="btns" id="levelRules"><button type="button" data-rule="today">Today</button><button type="button" data-rule="proposed" class="on">Proposed</button></div>
+      <p id="levelNote"></p>
+      <div class="variant-note" id="variantNote"></div>
+    </div>
+  </div>
+</div>
+
+<div class="switcher" role="group" aria-label="Prototype variant">
+  <button type="button" id="prev" aria-label="Previous variant">←</button>
+  <span id="variantLabel"></span>
+  <button type="button" id="next" aria-label="Next variant">→</button>
+</div>
+
+<script>
+// ---------- today's detector (UtteranceDetector.cs), streaming, frame levels only ----------
+const FRAME = 0.02, WINDOW = 5, WIN_N = WINDOW / FRAME, FACTOR = 4, MIN_THR = 0.002, PAUSE = 1, MAX = 30, MARGIN = 0.3, MIN_SPEECH = 0.3;
+const db = v => v <= 0 ? -Infinity : 20 * Math.log10(v);
+const fmt = v => !isFinite(v) ? (v < 0 ? '−∞' : '—') : (v < 0 ? '−' : '') + Math.abs(Math.round(v));
+
+let det, hist, utterances, frameNo, nextId;
+function resetApp() {
+  det = { window: [], inUtt: false, from: 0, speechStart: 0, lastLoud: 0, silence: 0, frames: [] };
+  hist = [];       // last 30 s of frames for the graph: {level, thr, bg, loud, zero, uttId, who}
+  frameNo = 0; appStart = simTime;
+  utterances = []; nextId = 1; selectedUtt = null;   // a started app has heard nothing yet
+  pendingStatus = null;
+}
+const speechThreshold = () => det.window.length === 0 ? Infinity : Math.max(Math.min(...det.window) * FACTOR, MIN_THR);
+const bgLevel = () => det.window.length === 0 ? NaN : Math.min(...det.window);
+
+function processFrame(f) {
+  const thr = speechThreshold(), bg = bgLevel();
+  const loud = f.level > thr;
+  det.window.push(f.level); if (det.window.length > WIN_N) det.window.shift();
+  const rec = { level: f.level, thr, bg, loud, zero: f.level === 0, who: f.who, uttId: null };
+  if (!det.inUtt) {
+    if (loud) {
+      det.inUtt = true; det.cur = { id: nextId++, startFrame: frameNo, frames: [], who: {} };
+      // the 0.3 s before the first loud frame belong to the utterance
+      const back = Math.round(MARGIN / FRAME);
+      for (let i = Math.max(0, hist.length - back); i < hist.length; i++) { hist[i].uttId = det.cur.id; det.cur.frames.push(hist[i]); }
+      det.speechStart = det.lastLoud = frameNo; det.silence = 0;
+    }
+  }
+  if (det.inUtt) {
+    rec.uttId = det.cur.id; det.cur.frames.push(rec);
+    if (loud) { det.lastLoud = frameNo; det.silence = 0; } else det.silence++;
+    if (det.silence >= PAUSE / FRAME) finish('pause');
+    else if (det.cur.frames.length >= MAX / FRAME) finish('30 s cut');
+  }
+  hist.push(rec); if (hist.length > 30 / FRAME) hist.shift();
+  frameNo++;
+}
+
+function finish(endedBy) {
+  const u = det.cur, speechFrames = (det.lastLoud - det.speechStart + 1);
+  const keep = Math.min(u.frames.length, u.frames.length - det.silence + Math.round(MARGIN / FRAME));
+  const frames = u.frames.slice(0, keep);
+  if (endedBy === 'pause') det.inUtt = false; else { det.cur = { id: nextId++, startFrame: frameNo + 1, frames: [], who: {} }; det.speechStart = det.lastLoud = frameNo + 1; }
+  if (speechFrames * FRAME < MIN_SPEECH && endedBy === 'pause') return;   // shorter than 0.3 s: dropped, as today
+  const loudOnes = frames.filter(r => r.loud);
+  const rms = Math.sqrt(loudOnes.reduce((s, r) => s + r.level * r.level, 0) / Math.max(1, loudOnes.length));
+  const user = frames.filter(r => r.who === 'user').length * FRAME, momo = frames.filter(r => r.who === 'momo').length * FRAME;
+  const utt = { id: u.id, time: clock(), length: frames.length * FRAME, endedBy, levelDb: db(rms), frames: frames.map(r => r.level), transcript: null };
+  utterances.unshift(utt); if (utterances.length > 5) utterances.length = 5;
+  transcribing++;
+  setTimeout(() => {   // Whisper with --vad: empty when Silero finds no speech
+    transcribing--;
+    utt.transcript = user >= 0.4 ? SENTENCES[sentenceNo++ % SENTENCES.length] : momo >= 0.4 ? 'Hi Jane, good to see you again. What are we…' : '';
+    if (!utt.transcript) pendingStatus = { text: 'Not understood: nothing sent', until: simTime + 4 };
+    else voiceEmotion = 'content, from "' + utt.transcript.split(' ').slice(0, 3).join(' ') + '…"';
+    render(true);
+  }, user > 0 ? 900 : 60);
+}
+const SENTENCES = ['Can you open the browser and show me the news', 'What is on my calendar tomorrow', 'Play something calm, please'];
+let sentenceNo = 0, transcribing = 0, voiceEmotion = 'n.a.', pendingStatus = null;
+
+// ---------- simulated rooms ----------
+let simTime = 0, appStart = 0, speakAt = -99, rnd = mulberry(7);
+function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const dbv = d => Math.pow(10, d / 20);
+const ROOMS = [
+  { id: 'mac', name: 'Quiet room, Mac', note: 'As measured on 2026-11-16: room at about −60 dBFS, now and then a frame of digital silence (exact zeros), chair and keyboard sounds at −45 dBFS. The speech threshold sits at its minimum.',
+    noise: t => rnd() < 0.02 ? 0 : dbv(-61 + 4 * (rnd() - .5)) + (Math.sin(t * 0.9) > 0.985 ? dbv(-44) * rnd() : 0) },
+  { id: 'quest', name: 'Quest, capture DSP', note: 'The Quest capture DSP delivers 78–83 % exact zeros between sounds (#130): the background noise level is almost always 0, so the speech threshold is at its minimum.',
+    noise: t => rnd() < 0.8 ? 0 : dbv(-58 + 6 * (rnd() - .5)) },
+  { id: 'talk', name: 'People talking', note: 'Bursts four times a second, dips 10× below the peaks. The quietest frame comes from a dip, so the peaks count as speech and utterances run to the 30 s cut.',
+    noise: t => { const u = 0.5 + 0.5 * Math.sin(2 * Math.PI * 4 * t + (rnd() - .5) * .6); return dbv(-50) + (dbv(-30) - dbv(-50)) * u * u * (0.6 + 0.4 * rnd()); } },
+  { id: 'fan', name: 'Steady fan', note: 'Steady noise at −34 dBFS. Speech at −24 dBFS is less than 4× louder, so it never crosses the speech threshold.',
+    noise: t => dbv(-34) * (0.85 + 0.3 * rnd()) },
+];
+let room = ROOMS[0];
+
+function nextFrame() {
+  const t = simTime - appStart;
+  let n = room.noise(simTime), who = null, s = 0;
+  if (t < 0.2) { n = rnd() < .5 ? dbv(-30) * rnd() : 0; }                    // stream start: a short burst, then zeros
+  if (t > 0.6 && t < 3.6) { s = syllable(t - 0.6, -38); who = s ? 'momo' : null; }   // Momo opens the conversation, heard through the speakers
+  const ts = simTime - speakAt;
+  if (ts >= 0 && ts < 2.4) { const v = syllable(ts, -24); if (v) { s = Math.max(s, v); who = 'user'; } }
+  const level = n === 0 && s === 0 ? 0 : Math.sqrt(n * n + s * s);
+  simTime += FRAME;
+  return { level, who };
+}
+function syllable(t, peakDb) {   // syllables at 5 Hz, a short gap every 0.6 s
+  if (t % 0.6 > 0.48) return dbv(peakDb) * 0.05;
+  return dbv(peakDb) * (0.3 + 0.7 * Math.abs(Math.sin(Math.PI * 5 * t))) * (0.7 + 0.3 * rnd());
+}
+const clock = () => { const d = new Date(Date.UTC(2026, 10, 16, 1, 30, 0) + simTime * 1000); return d.toISOString().slice(11, 19); };
+
+// ---------- shared view helpers ----------
+function windowStats() {
+  const w = det.window; if (!w.length) return null;
+  const s = [...w].sort((a, b) => a - b);
+  return { min: s[0], median: s[Math.floor(s.length / 2)], mean: w.reduce((a, b) => a + b, 0) / w.length, max: s[s.length - 1] };
+}
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const atMinimum = () => det.window.length > 0 && Math.min(...det.window) * FACTOR <= MIN_THR;
+const fillS = () => (det.window.length * FRAME).toFixed(1);
+let statsOn = { min: false, median: true, mean: false, max: false }, selectedUtt = null;
+
+// The graph over the background noise detection window: x from −5 s to now, y in dBFS.
+function drawWindowGraph(cv, opts = {}) {
+  const dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  if (!W) return;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext('2d'); g.scale(dpr, dpr);
+  const L = opts.axis ? 26 : 2, R = 2, T = 4, B = opts.axis ? 14 : 4, pw = W - L - R, ph = H - T - B;
+  const DMIN = -80, DMAX = 0;
+  const y = v => { const d = isFinite(db(v)) ? db(v) : DMIN; return T + ph * (1 - (Math.max(DMIN, Math.min(DMAX, d)) - DMIN) / (DMAX - DMIN)); };
+  const frames = hist.slice(-WIN_N), n = frames.length, x = i => L + pw * (WIN_N - n + i) / WIN_N;
+  g.font = '9px -apple-system, sans-serif';
+  // unfilled part of the window
+  const filled = det.window.length;
+  if (filled < WIN_N) { g.fillStyle = 'rgba(43,42,48,0.10)'; g.fillRect(L, T, pw * (WIN_N - filled) / WIN_N, ph);
+    if (opts.axis) { g.fillStyle = css('--dim'); g.textAlign = 'left'; g.fillText('not filled yet', L + 4, T + 10); } }
+  // grid
+  g.strokeStyle = 'rgba(29,28,34,0.10)'; g.lineWidth = 1;
+  for (let d = -80; d <= 0; d += 20) { const yy = T + ph * (1 - (d - DMIN) / (DMAX - DMIN)); g.beginPath(); g.moveTo(L, yy); g.lineTo(L + pw, yy); g.stroke();
+    if (opts.axis) { g.fillStyle = css('--dim'); g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillText(d, L - 4, yy); } }
+  if (opts.axis) { g.textBaseline = 'top'; g.textAlign = 'left'; g.fillText('−5 s', L, T + ph + 3); g.textAlign = 'right'; g.fillText('now', L + pw, T + ph + 3); }
+  // utterance spans
+  let i = 0;
+  while (i < n) {
+    const id = frames[i].uttId; if (id == null) { i++; continue; }
+    let j = i; while (j < n && frames[j].uttId === id) j++;
+    const u = utterances.find(u => u.id === id);
+    g.fillStyle = u && u.transcript === '' ? css('--uttnoise') : css('--utt');
+    g.fillRect(x(i), T, x(j) - x(i), ph);
+    if (opts.axis) { g.fillStyle = css('--dim'); g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText('u' + id, x(i) + 3, T + 2); }
+    i = j;
+  }
+  // levels: bars, above the speech threshold in the hot colour, digital silence as a mark at the bottom
+  const bw = Math.max(1, pw / WIN_N);
+  frames.forEach((f, k) => {
+    if (f.zero) { g.fillStyle = css('--zero'); g.fillRect(x(k), T + ph - 3, bw, 3); return; }
+    g.fillStyle = f.loud ? css('--hot') : 'rgba(29,28,34,0.45)';
+    const yy = y(f.level); g.fillRect(x(k), yy, bw, T + ph - yy);
+  });
+  // lines
+  const hline = (v, color, dash, label) => {
+    if (!isFinite(v) || v <= 0) return;
+    const yy = y(v); g.strokeStyle = color; g.lineWidth = 1.5; g.setLineDash(dash); g.beginPath(); g.moveTo(L, yy); g.lineTo(L + pw, yy); g.stroke(); g.setLineDash([]);
+    if (label && opts.axis) { g.fillStyle = color; g.textAlign = 'right'; g.textBaseline = 'bottom'; g.fillText(label, L + pw - 2, yy - 1); }
+  };
+  const st = windowStats();
+  if (st && opts.stats) for (const k of ['min', 'median', 'mean', 'max']) if (statsOn[k]) hline(st[k], css('--stat'), [2, 3], k);
+  hline(bgLevel(), css('--bgline'), [5, 3], opts.labels ? 'background noise' : null);
+  hline(speechThreshold(), css('--thrline'), [], opts.labels ? 'speech threshold' : null);
+}
+
+function uttRows(withPlay = true) {
+  if (!utterances.length) return '<div class="note">No utterance yet.</div>';
+  return '<div class="utts">' + utterances.map(u => {
+    const text = u.transcript === null ? '<span class="dim">transcribing…</span>' : u.transcript === '' ? '<span class="empty">[empty]</span>' : '“' + u.transcript.split(' ').slice(0, 5).join(' ') + '…”';
+    return `<div class="utt${selectedUtt === u.id ? ' sel' : ''}">${withPlay ? `<button class="play" data-play="${u.id}" aria-label="Play utterance ${u.id}">▶</button>` : '<span></span>'}` +
+      `<div><div><b class="mono">u${u.id}</b> ${text}</div><div class="meta mono">${u.time} · ${u.length.toFixed(1)} s · ${u.endedBy} · ${fmt(u.levelDb)} dBFS</div></div></div>`;
+  }).join('') + '</div>';
+}
+
+// ---------- three variants of the Microphone section ----------
+const VARIANTS = {
+  A: { name: 'Graph first',
+    note: '<b>A · Graph first.</b> One large graph of the background noise detection window with both lines; the numbers in one line below; selectable statistic lines as chips; the last 5 utterances as a list with play buttons. Utterances are shaded in the graph and labelled with their number.',
+    html: () => `<div class="title">Microphone <small id="aFill"></small></div>
+      <canvas id="aGraph" style="height:190px" role="img" aria-label="Frame levels of the last 5 s with background noise level and speech threshold"></canvas>
+      <div class="body mono" id="aNums"></div>
+      <div class="chips" id="aStats"></div>
+      <div class="note"><span class="sw" style="background:var(--zero)"></span>digital silence · <span class="sw" style="background:var(--hot)"></span>counts as speech · shaded: utterance, reddish: [empty]</div>
+      <div class="title" style="margin-top:4px">Last utterances</div><div id="aUtts"></div>`,
+    update: () => {
+      drawWindowGraph(document.getElementById('aGraph'), { axis: true, labels: true, stats: true });
+      document.getElementById('aFill').innerHTML = `window <span class="pill fill mono">${fillS()}/5 s</span>`;
+      const thr = speechThreshold();
+      document.getElementById('aNums').innerHTML = `<span class="sw" style="background:var(--hot)"></span>Level ${fmt(db(hist.at(-1)?.level ?? 0))} dBFS · ` +
+        `<span class="sw" style="background:var(--bgline)"></span>Background noise ${fmt(db(bgLevel()))} · ` +
+        `<span class="sw" style="background:var(--thrline)"></span>Speech threshold ${isFinite(thr) ? fmt(db(thr)) : 'no value yet'}` + (atMinimum() ? ' <span class="pill min">at minimum</span>' : '');
+      const st = windowStats();
+      document.getElementById('aStats').innerHTML = ['min', 'median', 'mean', 'max'].map(k =>
+        `<button class="chip${statsOn[k] ? ' on' : ''}" data-stat="${k}">${k} ${st ? fmt(db(st[k])) : '—'}</button>`).join('');
+    },
+    slow: () => { document.getElementById('aUtts').innerHTML = uttRows(); } },
+
+  B: { name: 'Meter and timeline',
+    note: '<b>B · Meter and timeline.</b> A vertical level meter with ticks for background noise level, speech threshold, min, median, mean and max, read like a mixing desk. Next to it a timeline of the last 30 s (longer than the window, so a 30 s cut is visible), with the window marked and its fill. Below, the last 5 utterances as the list from A, with play buttons.',
+    html: () => `<div class="title">Microphone <small id="bFill"></small></div>
+      <div class="row"><canvas id="bMeter" style="width:92px;height:230px;flex:none" role="img" aria-label="Level meter"></canvas>
+      <div style="flex:1;min-width:0;display:grid;gap:6px;align-content:start">
+        <canvas id="bTime" style="height:150px" role="img" aria-label="Timeline of the last 30 s"></canvas>
+        <div class="kv mono" id="bNums"></div></div></div>
+      <div class="title" style="margin-top:4px">Last utterances</div><div id="bUtts"></div>`,
+    update: () => { drawMeter(document.getElementById('bMeter')); drawTimeline(document.getElementById('bTime'));
+      document.getElementById('bFill').innerHTML = `window <span class="pill fill mono">${fillS()}/5 s</span>`;
+      const thr = speechThreshold();
+      document.getElementById('bNums').innerHTML = (muted ? '<b>Microphone</b><span>Muted · paused</span>' : '') + `<b>Speech threshold</b><span>${isFinite(thr) ? fmt(db(thr)) + ' dBFS' : 'no value yet'} ${atMinimum() ? '<span class="pill min">at minimum</span>' : ''}</span>` +
+        `<b>Background noise</b><span>${fmt(db(bgLevel()))} dBFS</span><b>Digital silence</b><span>${hist.slice(-WIN_N).filter(f => f.zero).length} of ${Math.min(hist.length, WIN_N)} frames</span>`; },
+    slow: () => {
+      document.getElementById('bUtts').innerHTML = uttRows();   // the list of A
+    } },
+
+  C: { name: 'Numbers first',
+    note: '<b>C · Numbers first.</b> The section reads as a short report: each value on its own line with a chip for its state, then a slim strip of the window as a sparkline. Utterances as a compact table; the play button sits at the row\'s end. Least space, least to look at; the graph only confirms the numbers.',
+    html: () => `<div class="title">Microphone</div>
+      <div class="kv mono" id="cNums"></div>
+      <canvas id="cGraph" style="height:46px" role="img" aria-label="Sparkline of the window"></canvas>
+      <div class="title" style="margin-top:4px">Last utterances</div><div id="cUtts"></div>`,
+    update: () => {
+      drawWindowGraph(document.getElementById('cGraph'), {});
+      const st = windowStats(), thr = speechThreshold();
+      document.getElementById('cNums').innerHTML =
+        `<b>Level</b><span>${fmt(db(hist.at(-1)?.level ?? 0))} dBFS</span>` +
+        `<b>Speech threshold</b><span>${isFinite(thr) ? fmt(db(thr)) + ' dBFS' : 'no value yet'} ${atMinimum() ? '<span class="pill min">at minimum</span>' : `<span class="pill fill">noise × 4</span>`}</span>` +
+        `<b>Background noise</b><span>${fmt(db(bgLevel()))} dBFS <span class="dim">(quietest frame)</span></span>` +
+        `<b>Window</b><span><span class="pill fill">${fillS()}/5 s</span> ${det.window.length < WIN_N ? '<span class="dim">filling</span>' : ''}</span>` +
+        `<b>min · median</b><span>${st ? fmt(db(st.min)) + ' · ' + fmt(db(st.median)) : '—'}</span><b>mean · max</b><span>${st ? fmt(db(st.mean)) + ' · ' + fmt(db(st.max)) : '—'}</span>` +
+        `<b>Digital silence</b><span>${hist.slice(-WIN_N).filter(f => f.zero).length} frames</span>`;
+    },
+    slow: () => { document.getElementById('cUtts').innerHTML = !utterances.length ? '<div class="note">No utterance yet.</div>' :
+      '<table class="mono" style="width:100%;font-size:11px;border-collapse:collapse">' + utterances.map(u => `<tr style="border-top:1px solid rgba(0,0,0,.06)"><td style="padding:3px 0">u${u.id}</td><td>${u.length.toFixed(1)} s</td><td>${u.endedBy === 'pause' ? 'pause' : '<b>cut</b>'}</td><td>${fmt(u.levelDb)}</td><td style="max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${u.transcript === null ? '…' : u.transcript === '' ? '<span class="empty">[empty]</span>' : u.transcript}</td><td style="text-align:right"><button class="play" data-play="${u.id}" aria-label="Play utterance ${u.id}">▶</button></td></tr>`).join('') + '</table>'; } },
+};
+function singleUtt(u) {
+  const text = u.transcript === null ? 'transcribing…' : u.transcript === '' ? '<span class="empty">[empty]</span> rejected by Whisper\'s voice activity detection' : '“' + u.transcript + '”';
+  return `<div class="utt"><button class="play" data-play="${u.id}" aria-label="Play utterance ${u.id}">▶</button><div><div>${text}</div><div class="meta mono">${u.time} · ${u.length.toFixed(1)} s · ended by ${u.endedBy} · ${fmt(u.levelDb)} dBFS</div></div></div>`;
+}
+function drawMeter(cv) {
+  const dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext('2d'); g.scale(dpr, dpr); g.font = '9px -apple-system, sans-serif';
+  const T = 6, B = 6, ph = H - T - B, bx = 8, bwid = 16, y = d => T + ph * (1 - (Math.max(-80, Math.min(0, d)) + 80) / 80);
+  g.fillStyle = 'rgba(43,42,48,0.10)'; g.fillRect(bx, T, bwid, ph);
+  const lv = muted ? 0 : hist.at(-1)?.level ?? 0, d = db(lv);
+  if (isFinite(d)) { g.fillStyle = hist.at(-1).loud ? css('--hot') : 'rgba(29,28,34,0.55)'; g.fillRect(bx, y(d), bwid, T + ph - y(d)); }
+  const st = windowStats(), ticks = [];
+  if (st) ticks.push(['max', st.max, css('--stat')], ['mean', st.mean, css('--stat')], ['median', st.median, css('--stat')]);
+  ticks.push(['noise', bgLevel(), css('--bgline')], ['speech', speechThreshold(), css('--thrline')]);
+  let lastY = -99, noiseY = null;
+  ticks.map(([k, v, c]) => [k, db(v), c]).filter(t => isFinite(t[1])).sort((a, b) => b[1] - a[1]).forEach(([k, dd, c]) => {
+    const yy = y(dd); g.strokeStyle = c; g.lineWidth = 2; g.beginPath(); g.moveTo(bx - 3, yy); g.lineTo(bx + bwid + 3, yy); g.stroke();
+    const ly = Math.max(yy, lastY + 10); lastY = ly; g.fillStyle = c; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(`${k} ${fmt(dd)}`, bx + bwid + 6, ly);
+    if (k === 'noise') noiseY = ly;
+  });
+  // the unit, right of the meter, below the noise label (or at the bottom before there is a value)
+  g.fillStyle = css('--dim'); g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.fillText('dBFS', bx + bwid + 6, Math.min(H - 6, noiseY != null ? Math.max(noiseY, lastY) + 10 : H - 6));
+}
+function drawTimeline(cv) {
+  const dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; if (!W) return; cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext('2d'); g.scale(dpr, dpr); g.font = '9px -apple-system, sans-serif';
+  const N = 30 / FRAME, T = 4, B = 14, ph = H - T - B, x = i => W * (N - hist.length + i) / N, y = v => { const d = isFinite(db(v)) ? db(v) : -80; return T + ph * (1 - (Math.max(-80, Math.min(0, d)) + 80) / 80); };
+  // the window: the last 5 s
+  g.fillStyle = 'rgba(47,111,208,0.08)'; g.fillRect(W * (1 - WINDOW / 30), T, W * WINDOW / 30, ph);
+  const filled = det.window.length; g.fillStyle = 'rgba(47,111,208,0.55)'; g.fillRect(W * (1 - WINDOW / 30), T + ph + 2, W * WINDOW / 30 * filled / WIN_N, 3);
+  let i = 0; while (i < hist.length) { const id = hist[i].uttId; if (id == null) { i++; continue; } let j = i; while (j < hist.length && hist[j].uttId === id) j++;
+    const u = utterances.find(u => u.id === id); g.fillStyle = u && u.transcript === '' ? css('--uttnoise') : css('--utt'); g.fillRect(x(i), T, x(j) - x(i), ph);
+    g.fillStyle = css('--text'); g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText('u' + id, Math.max(0, x(i)) + 2, T + 2); i = j; }
+  g.strokeStyle = 'rgba(29,28,34,0.55)'; g.lineWidth = 1; g.beginPath(); hist.forEach((f, k) => k ? g.lineTo(x(k), y(f.level)) : g.moveTo(x(k), y(f.level))); g.stroke();
+  g.strokeStyle = css('--thrline'); g.lineWidth = 1.5; g.beginPath(); let pen = false; hist.forEach((f, k) => { if (!isFinite(f.thr)) { pen = false; return; } pen ? g.lineTo(x(k), y(f.thr)) : g.moveTo(x(k), y(f.thr)); pen = true; }); g.stroke();
+  g.fillStyle = css('--dim'); g.textBaseline = 'top'; g.textAlign = 'left'; g.fillText('−30 s', 0, T + ph + 4); g.textAlign = 'right'; g.fillText(muted ? 'window 5 s · paused' : 'window 5 s · now', W, T + ph + 4);
+  if (muted) {   // muted: nothing is heard, the timeline stands still until the microphone is unmuted
+    g.fillStyle = 'rgba(217,220,228,0.72)'; g.fillRect(0, T, W, ph);
+    g.fillStyle = css('--text'); g.font = '600 11px -apple-system, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('Muted · timeline paused', W / 2, T + ph / 2);
+  }
+}
+
+// ---------- status window ----------
+// The level bar of the mic button. Layout as today; only what drives it can change:
+//  today:    the last frame's level on −60…−10 dB; red when it is above the speech threshold.
+//  proposed: the same scale as the meter in the Diagnostics tab (−80…0 dBFS), and red for the whole utterance, so the bar
+//            shows what the detector does (an utterance is running), not only single loud frames.
+let levelRule = 'proposed';
+function renderStatus() {
+  const lv = hist.at(-1); const d = lv ? db(lv.level) : -Infinity;
+  const [lo, hi] = levelRule === 'today' ? [-60, -10] : [-80, 0];
+  const red = levelRule === 'today' ? lv && lv.loud : det.inUtt;
+  const bar = document.getElementById('statusLevel'); bar.style.width = (isFinite(d) ? Math.min(1, Math.max(0, (d - lo) / (hi - lo))) * 100 : 0) + '%'; bar.style.background = red ? css('--hot') : css('--dim');
+  if (muted) { bar.style.width = '0%'; }
+  document.getElementById('micBtn').classList.toggle('muted', muted);
+  const st = document.getElementById('statusLine');
+  if (muted) { st.textContent = 'Muted'; st.style.color = css('--dim'); }
+  else if (pendingStatus && simTime < pendingStatus.until) { st.textContent = pendingStatus.text; st.style.color = css('--dim'); } else st.textContent = '';
+  document.getElementById('stL').className = 'ic' + (det.inUtt ? ' busy' : ''); document.getElementById('stT').className = 'ic' + (transcribing ? ' busy' : '');
+}
+
+// ---------- audio: plays the utterance's frame levels as shaped noise (the prototype keeps no samples) ----------
+let audio;
+function play(id) {
+  const u = utterances.find(u => u.id === id); if (!u) return;
+  selectedUtt = id;
+  audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+  const sr = audio.sampleRate, per = Math.round(sr * FRAME), buf = audio.createBuffer(1, per * u.frames.length, sr), ch = buf.getChannelData(0);
+  u.frames.forEach((lv, k) => { for (let i = 0; i < per; i++) ch[k * per + i] = (Math.random() * 2 - 1) * lv * 1.7; });
+  const src = audio.createBufferSource(); src.buffer = buf; src.connect(audio.destination); src.start();
+  render(true);
+}
+
+// ---------- wiring ----------
+const keys = Object.keys(VARIANTS);
+let variant = keys.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'B';
+function setVariant(v) {
+  variant = v;
+  if (location.hash.slice(1) !== v) location.hash = v;
+  document.getElementById('mic').innerHTML = VARIANTS[v].html();
+  document.getElementById('variantLabel').textContent = `${v} (${VARIANTS[v].name})`;
+  document.getElementById('variantNote').innerHTML = VARIANTS[v].note;
+  render(true);
+
+}
+function render(slow) {
+  VARIANTS[variant].update();
+  if (slow) { VARIANTS[variant].slow(); document.getElementById('voiceEmotion').textContent = voiceEmotion; }
+  renderStatus();
+}
+document.getElementById('prev').onclick = () => setVariant(keys[(keys.indexOf(variant) + keys.length - 1) % keys.length]);
+document.getElementById('next').onclick = () => setVariant(keys[(keys.indexOf(variant) + 1) % keys.length]);
+addEventListener('keydown', e => { if (e.target.closest('input,textarea,[contenteditable]')) return;
+  if (e.key === 'ArrowLeft') document.getElementById('prev').click(); if (e.key === 'ArrowRight') document.getElementById('next').click(); });
+addEventListener('hashchange', () => { const v = location.hash.slice(1); if (keys.includes(v) && v !== variant) setVariant(v); });
+document.getElementById('mic').addEventListener('click', e => {
+  const p = e.target.closest('[data-play]'), s = e.target.closest('[data-stat]'), sel = e.target.closest('[data-select]');
+  if (p) play(+p.dataset.play); if (s) { statsOn[s.dataset.stat] = !statsOn[s.dataset.stat]; render(false); } if (sel) { selectedUtt = +sel.dataset.select; render(true); }
+});
+document.getElementById('rooms').innerHTML = ROOMS.map(r => `<button type="button" data-room="${r.id}">${r.name}</button>`).join('');
+function setRoom(r) { room = r; document.querySelectorAll('[data-room]').forEach(b => b.classList.toggle('on', b.dataset.room === r.id)); document.getElementById('roomNote').textContent = r.note; }
+document.getElementById('rooms').onclick = e => { const b = e.target.closest('[data-room]'); if (b) setRoom(ROOMS.find(r => r.id === b.dataset.room)); };
+const LEVEL_NOTES = {
+  today: 'Today: the last frame\'s level on −60…−10 dB, red only while a single frame is above the speech threshold. A room at −60 dBFS shows an empty bar.',
+  proposed: 'Proposed: the same scale as the meter in the Diagnostics tab (−80…0 dBFS), red for as long as an utterance runs. Same bar, same place.',
+};
+document.getElementById('levelRules').onclick = e => { const b = e.target.closest('[data-rule]'); if (!b) return; levelRule = b.dataset.rule;
+  document.querySelectorAll('[data-rule]').forEach(x => x.classList.toggle('on', x === b)); document.getElementById('levelNote').textContent = LEVEL_NOTES[levelRule]; };
+document.getElementById('levelNote').textContent = LEVEL_NOTES[levelRule];
+document.querySelector('.tabs').onclick = e => { const t = e.target.closest('[data-tab]'); if (!t) return;
+  document.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x === t));
+  document.getElementById('pageVad').hidden = t.dataset.tab !== 'vad'; document.getElementById('pageDiag').hidden = t.dataset.tab !== 'diag';
+  document.getElementById('winLabel').textContent = 'Settings window · ' + t.textContent; render(true); };
+document.getElementById('speak').onclick = () => { speakAt = simTime; };
+// The mic button mutes, as today: the microphone closes, the utterance in progress is discarded, the background noise
+// detection window is kept (UtteranceDetector.Reset). While muted no frames arrive, so the timeline and the graph stand still.
+let muted = false;
+document.getElementById('micBtn').onclick = () => {
+  muted = !muted;
+  document.getElementById('micBtn').setAttribute('aria-label', muted ? 'Unmute the microphone' : 'Mute the microphone');
+  if (muted && det.inUtt) { det.inUtt = false; det.cur = null; }
+  render(true);
+};
+document.getElementById('restart').onclick = () => { resetApp(); render(true); };
+let paused = false; document.getElementById('pause').onclick = e => { paused = !paused; e.target.textContent = paused ? 'Resume' : 'Pause'; e.target.classList.toggle('on', paused); };
+
+// Start: the app has just started; the list is empty and fills as utterances are detected.
+setRoom(ROOMS[0]); resetApp();
+setVariant(variant);
+let last = performance.now(), acc = 0, slowAcc = 0;
+function tick(now) {
+  const dt = Math.min(0.2, (now - last) / 1000); last = now;
+  if (!paused) { acc += dt; let changed = false; while (acc >= FRAME) { const before = utterances.length + ':' + (utterances[0]?.id ?? ''); const f = nextFrame(); if (!muted) processFrame(f); acc -= FRAME;
+    if (before !== utterances.length + ':' + (utterances[0]?.id ?? '')) changed = true; }
+    slowAcc += dt; render(changed || slowAcc > 1); if (slowAcc > 1) slowAcc = 0; }
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+</script>

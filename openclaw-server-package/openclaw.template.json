@@ -1,0 +1,52 @@
+{
+  "gateway": {
+    "mode": "local",
+    "bind": "loopback",
+    "port": 18789,
+    "auth": { "mode": "token", "token": "__GATEWAY_TOKEN__" },
+    "http": { "endpoints": { "chatCompletions": { "enabled": true } } }
+  },
+  "tools": {
+    "web": { "search": { "provider": "parallel-free", "enabled": true } },
+    "elevated": { "enabled": false }
+  },
+  "hooks": {
+    "internal": { "enabled": true, "entries": { "bootstrap-extra-files": { "enabled": true, "paths": ["self/SOUL.md"] } } }
+  },
+  "plugins": {
+    "entries": { "xrclaw": { "enabled": true }, "parallel": { "enabled": true } },
+    "allow": ["parallel", "xrclaw"]
+  },
+  "agents": {
+    "defaults": { "thinkingDefault": "__THINKING__", "bootstrapMaxChars": 40000 },
+    "entries": {
+      "xrclaw": {
+        "name": "xrclaw",
+        "workspace": "__HOME__/openclaw-workspaces/xrclaw",
+        "agentDir": "__HOME__/.openclaw/agents/xrclaw",
+        "identity": { "name": "Momo", "emoji": "🙂", "theme": "curious, warm, a little playful" },
+        "model": { "primary": "__MODEL__" },
+        "reasoningDefault": "off",
+        "thinkingDefault": "__THINKING__",
+        "tools": {
+          "profile": "messaging",
+          "alsoAllow": "__TOOLS__",
+          "sandbox": { "tools": { "alsoAllow": "__SANDBOX_TOOLS__" } }
+        },
+        "sandbox": {
+          "mode": "all",
+          "backend": "__SANDBOX_BACKEND__",
+          "scope": "session",
+          "workspaceAccess": "none",
+          "docker": {
+            "image": "openclaw-sandbox:bookworm-slim",
+            "readOnlyRoot": true,
+            "tmpfs": ["/tmp", "/var/tmp"],
+            "network": "bridge",
+            "capDrop": ["ALL"]
+          }
+        }
+      }
+    }
+  }
+}

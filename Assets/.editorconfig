@@ -1,0 +1,14 @@
+# Unity's "fake null": a destroyed or missing UnityEngine.Object compares equal to null with == but is not a C# null.
+# ?? , ?. and is null skip Unity's check and pass a missing component on. The pre-commit hook compiles with the Unity
+# analyzers (Microsoft.Unity.Analyzers) and stops on these. They miss is { } x and is X x; tools/check-fake-null.sh
+# catches those on a lookup (#281).
+[*.cs]
+dotnet_diagnostic.UNT0007.severity = error
+dotnet_diagnostic.UNT0008.severity = error
+dotnet_diagnostic.UNT0029.severity = error
+
+# The imported samples of packages (XR Interaction Toolkit) are theirs, not ours.
+[Samples/**.cs]
+dotnet_diagnostic.UNT0007.severity = none
+dotnet_diagnostic.UNT0008.severity = none
+dotnet_diagnostic.UNT0029.severity = none

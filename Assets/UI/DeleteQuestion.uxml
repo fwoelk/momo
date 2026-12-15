@@ -1,0 +1,10 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <!-- The question before a stored user is deleted (#278), in place of their row. The code fills in the question. -->
+    <ui:VisualElement name="Question" class="question" picking-mode="Ignore">
+        <ui:Label name="Text" class="text--wrapped" text="Delete Anna's voiceprint and user memory?" picking-mode="Ignore" />
+        <ui:VisualElement name="Buttons" class="row" picking-mode="Ignore">
+            <ui:Label name="Yes" class="button button--answer" text="Yes" tooltip="Delete the voiceprint and user memory." picking-mode="Position" />
+            <ui:Label name="No" class="button button--answer" text="No" tooltip="Keep the user as they are." picking-mode="Position" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

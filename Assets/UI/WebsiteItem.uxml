@@ -1,0 +1,22 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="WorkspaceItem.uss" />
+    <ui:VisualElement name="Panel" class="item--website" picking-mode="Ignore">
+        <!-- The frame takes no pointer: over the hole, the page behind it must get the ray. -->
+        <ui:VisualElement class="frame" picking-mode="Ignore" />
+        <ui:VisualElement class="top-bar" picking-mode="Position">
+            <ui:VisualElement name="Back" class="nav" tooltip="Back" picking-mode="Position">
+                <ui:VisualElement name="BackIcon" class="nav__icon" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="Forward" class="nav" tooltip="Forward" picking-mode="Position">
+                <ui:VisualElement name="ForwardIcon" class="nav__icon" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="Reload" class="nav" tooltip="Reload" picking-mode="Position">
+                <ui:VisualElement name="ReloadIcon" class="nav__icon" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:Label name="Title" picking-mode="Ignore" />
+            <ui:Label name="Type" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:Label name="PageHint" picking-mode="Ignore" />
+        <ui:Label name="Hint" picking-mode="Ignore" />
+    </ui:VisualElement>
+</ui:UXML>

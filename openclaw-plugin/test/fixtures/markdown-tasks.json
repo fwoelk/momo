@@ -1,0 +1,12 @@
+[
+  { "name": "flat list", "markdown": "- [ ] a\n- [x] b\n- [X] c\n", "tasks": [["a", false], ["b", true], ["c", true]] },
+  { "name": "nested list", "markdown": "- [ ] a\n  - [x] b\n    - [ ] c\n- [ ] d\n", "tasks": [["a", false], ["b", true], ["c", false], ["d", false]] },
+  { "name": "star plus and numbered bullets", "markdown": "* [ ] star\n+ [x] plus\n1. [ ] dot\n2) [x] paren\n", "tasks": [["star", false], ["plus", true], ["dot", false], ["paren", true]] },
+  { "name": "backtick fence hides task syntax", "markdown": "```\n- [ ] no\n```\n- [ ] yes\n", "tasks": [["yes", false]] },
+  { "name": "tilde fence hides task syntax", "markdown": "~~~md\n- [x] no\n~~~\n- [x] yes\n", "tasks": [["yes", true]] },
+  { "name": "fence inside a list item", "markdown": "- [ ] a\n  ```\n  - [ ] no\n  ```\n- [ ] b\n", "tasks": [["a", false], ["b", false]] },
+  { "name": "indented code hides task syntax", "markdown": "Text\n\n    - [ ] no\n\n- [ ] yes\n", "tasks": [["yes", false]] },
+  { "name": "not a task", "markdown": "- [] no\n- [y] no\n- plain\n[ ] bare\ntext [ ] mid\n", "tasks": [] },
+  { "name": "task in a quote", "markdown": "> - [ ] quoted\n\n- [x] after\n", "tasks": [["quoted", false], ["after", true]] },
+  { "name": "CRLF line endings", "markdown": "- [ ] a\r\n- [x] b\r\n", "tasks": [["a", false], ["b", true]] }
+]

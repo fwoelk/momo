@@ -1,0 +1,80 @@
+% Interaction pipeline at \textwidth, reduced to the essentials: four stages, the queues that
+% link them, and the data that flows between them. Double-bordered boxes are queues.
+% The affect engine runs independently of the stages and sits below them.
+% Needs \usepackage{tikz} in the preamble. Unit: 1 pt.
+\begin{tikzpicture}[
+    x=1pt, y=0.85pt,
+    font=\scriptsize,
+    stage/.style={draw=black!60, fill=black!4, rounded corners=3pt},
+    box/.style={draw, fill=white, rounded corners=1.5pt, align=center,
+                inner sep=2pt, minimum width=#1, minimum height=16pt},
+    box/.default=60pt,
+    queue/.style={draw, double, fill=white, align=center, inner sep=1pt,
+                  minimum width=#1, minimum height=16pt},
+    queue/.default=44pt,
+    flow/.style={->, >=stealth, semithick, rounded corners=1.5pt},
+    async/.style={flow, densely dashed},
+    num/.style={font=\scriptsize\bfseries, circle, draw, solid, inner sep=0.3pt, fill=white}
+]
+% stages
+\foreach \x/\w in {0/92, 114/148, 284/108, 414/90} {
+    \draw[stage] (\x,-18) rectangle ++(\w,118);
+}
+\node[anchor=north west, inner sep=2pt] at (0,-18)   {\textbf{Input stage}};
+\node[anchor=north west, inner sep=2pt] at (114,-18) {\textbf{Analysis stage}};
+\node[anchor=north east, inner sep=2pt] at (392,-18) {\textbf{Agent stage}};
+\node[anchor=north west, inner sep=2pt] at (414,-18) {\textbf{Output stage}};
+
+% input stage
+\node[box=74pt] (ctx) at (46,78) {Attention\\tracker};
+\node[box=50pt] (vad) at (46,40) {VAD};
+\node[box=50pt] (mic) at (46,4)  {Mic};
+% analysis stage
+\node[queue] (qstt) at (140,78) {STT\\queue};
+\node[box=50pt] (stt) at (214,78) {Speech-\\to-text};
+\node[queue] (qa)   at (140,40) {Analysis\\queue};
+\node[box=50pt] (voice) at (214,40) {Voice\\analysis};
+% agent stage
+\node[queue=64pt] (qm) at (338,78) {Message\\queue};
+\node[box=50pt] (llm) at (338,40) {LLM};
+\node[box=50pt] (tools) at (355,4) {Memory, tools};
+% output stage
+\node[queue=48pt] (qtts) at (459,78) {TTS\\queue};
+\node[box=70pt] (tts) at (459,40) {Text-to-speech,\\loudspeaker};
+% affect engine and system state, outside the stages
+\node[box=504pt] (affect) at (252,-52) {Affect engine (runs independently of the stages)};
+\node[box=110pt] (state) at (420,126) {System state\\(workspace, conversation start)};
+
+% input stage
+\draw[flow]  (mic) -- (vad);
+\draw[async] (vad) -- (ctx);
+% utterances to the two queues
+\draw[flow]  (vad.east) -- (qa.west);
+\draw[flow]  (vad.east) -- (102,40) |- (qstt.west);
+\node[num] at (102,59) {1};
+% queues to their components
+\draw[flow]  (qstt) -- (stt);
+\draw[flow]  (qa) -- (voice);
+% results to the message queue
+\draw[flow]  (stt.east) -- node[num] {2} (qm.west |- stt.east);
+\draw[flow]  (voice.east) -- (268,40) |- ([yshift=-5pt]qm.west);
+\node[num] at (268,58) {3};
+% context and reserved entry to the message queue (over the top)
+\node[num] at (188,112) {5};
+\draw[async] (ctx.north) -- (46,112) -- (330,112) -- (330,0 |- qm.north);
+% system state to the message queue (over the top)
+\node[num] at (356,126) {6};
+\draw[async] (state.west) -- (346,126) -- (346,0 |- qm.north);
+% agent
+\draw[flow]  (qm) -- (llm);
+\draw[flow, <->] (llm.south -| tools) -- (tools);
+\draw[flow]  (llm.east) -- (402,40) |- (qtts.west);
+\node[num] at (402,59) {7};
+% output
+\draw[flow]  (qtts) -- (tts);
+% affect engine
+\draw[async] (voice.south) -- node[num, pos=0.3] {4} (voice.south |- affect.north);
+\draw[async] (affect.north -| 308,0) -- node[num, pos=0.45] {8} (qm.south -| 308,0);
+\draw[async] (llm.south -| 322,0) -- node[num, pos=0.55] {9} (affect.north -| 322,0);
+\draw[async] (affect.north -| 498,0) -- node[num, pos=0.45] {10} (498,40) -- (tts.east);
+\end{tikzpicture}

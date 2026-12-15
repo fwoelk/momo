@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# After a commit, also one that ends a merge with conflicts, rebuilds the knowledge graph in graphify-out/ (`graphify update .`, AST only)
+# in the background, so the commit does not wait. Updates that overlap wait for each other (graphify's own lock).
+# A branch that still tracks the graph is left alone: the rebuild would show up as a change.
+# Turn it on in a clone with: git config core.hooksPath .githooks
+cd "$(git rev-parse --show-toplevel)" || exit 0
+command -v graphify > /dev/null || exit 0
+[ -z "$(git ls-files graphify-out)" ] || exit 0
+# git's variables for the hook would point graphify's own git calls at this commit's index.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX
+nohup graphify update . < /dev/null > /dev/null 2>&1 &
+exit 0

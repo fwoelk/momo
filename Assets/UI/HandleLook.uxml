@@ -1,0 +1,7 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="HandleLook.uss" />
+    <ui:VisualElement name="Panel" picking-mode="Ignore">
+        <ui:VisualElement name="Dot" picking-mode="Ignore" />
+        <ui:VisualElement name="Bar" picking-mode="Ignore" />
+    </ui:VisualElement>
+</ui:UXML>

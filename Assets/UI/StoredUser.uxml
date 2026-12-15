@@ -1,0 +1,8 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <!-- One stored user in the Speaker tab (#278, #206): the name, the number of voiceprints and Delete. The code names the row after the user. -->
+    <ui:VisualElement name="User" class="row" picking-mode="Ignore">
+        <ui:Label name="Name" class="user__name" text="Anna" picking-mode="Ignore" />
+        <ui:Label name="Count" class="user__count" text="3" tooltip="How many voiceprints are stored for this user." picking-mode="Position" />
+        <ui:Label name="Delete" class="button" text="Delete" tooltip="Delete this user's voiceprint and user memory, after a question. Momo no longer recognizes them." picking-mode="Position" />
+    </ui:VisualElement>
+</ui:UXML>

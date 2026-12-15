@@ -1,0 +1,11 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <!-- One option of a dropdown of the settings window (#278), in its floating card. The code names it after the option and fills in the label. The
+         model dropdown (#298) also shows the inputs the model declares in a fixed column left of the name; the other dropdowns drop the column. -->
+    <ui:VisualElement name="Option" class="option" picking-mode="Position">
+        <ui:VisualElement name="Inputs" class="option__inputs" picking-mode="Ignore">
+            <ui:VisualElement name="Image" class="input-icon input-icon--image" picking-mode="Position" tooltip="Reads images" />
+            <ui:VisualElement name="Video" class="input-icon input-icon--video" picking-mode="Position" tooltip="Reads videos" />
+        </ui:VisualElement>
+        <ui:Label name="Label" class="option__label" text="litellm/gwdg-qwen3.8-27b" picking-mode="Ignore" />
+    </ui:VisualElement>
+</ui:UXML>

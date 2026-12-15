@@ -1,0 +1,50 @@
+/* The chat window (#277). Pixels are the canvas pixels of the uGUI window it replaces (UiKit.WindowSize, 400 x 500): the surface is at
+   the top of the panel, which is taller, so that the hint of the buttons in the bottom row has room below the window. */
+#Panel { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+#Surface { position: absolute; left: 0; top: 0; width: 400px; height: 500px; background-color: rgb(217, 220, 228); border-radius: 24px; }
+#Hint { position: absolute; left: 0; top: 0; width: 300px; padding: 4px 6px; background-color: rgb(43, 42, 48); color: white; font-size: 14px; border-radius: 10px; white-space: normal; display: none; }
+.hint-variant { display: none; }
+
+/* The log: a card 16 from the window's edges and 62 from its bottom; the text 20 from the card's edges, 32 on the right, where the
+   scroller (8 wide, 5 from the card's edges) shows while the log is longer than the card. */
+#Log { position: absolute; left: 16px; right: 16px; top: 16px; bottom: 62px; background-color: rgb(236, 238, 245); border-radius: 10px; }
+#Log .unity-scroll-view__content-viewport { margin: 20px 32px 20px 20px; }
+#Log .unity-scroller--vertical { position: absolute; right: 5px; top: 5px; bottom: 5px; width: 8px; min-width: 8px; margin: 0; border-width: 0; background-color: rgba(0, 0, 0, 0); }
+#Log .unity-scroller__low-button, #Log .unity-scroller__high-button { display: none; }
+#Log .unity-scroller__slider { position: absolute; left: 0; right: 0; top: 0; bottom: 0; margin: 0; width: 8px; min-width: 8px; }
+#Log .unity-base-slider__input { margin: 0; }
+#Log .unity-base-slider__tracker { left: 0; right: 0; top: 0; bottom: 0; margin: 0; border-width: 0; background-color: rgb(223, 226, 232); border-radius: 4px; }
+#Log .unity-base-slider__dragger { left: 0; width: 8px; margin: 0; border-width: 0; background-color: rgba(29, 28, 34, 0.55); border-radius: 4px; }
+#Log .unity-base-slider__dragger-border { display: none; }
+
+/* One message (ChatMessage.uxml); the gap between messages is the blank line of the old log. */
+.message { margin: 0 0 19px 0; padding: 0; font-size: 16px; color: rgb(29, 28, 34); white-space: normal; -unity-text-align: upper-left; }
+
+/* One look (ChatLook.uxml, #296): the thumbnail block with its caption, lifted towards the message above it. */
+.look { margin: -8px 0 19px 0; padding: 0; width: 120px; }
+.look__image { width: 120px; height: 80px; border-radius: 10px; }
+.look__caption-row { flex-direction: row; align-items: center; margin: 3px 0 0 0; padding: 0; }
+.look__icon { width: 12px; height: 12px; margin-right: 3px; background-image: resource("CameraIcon"); -unity-background-image-tint-color: rgba(29, 28, 34, 0.55); }
+.look__caption { padding: 0; font-size: 11px; color: rgba(29, 28, 34, 0.55); -unity-text-align: middle-left; }
+
+/* The large preview (#296): a scrim over the log with the look in a card; a click anywhere closes it. */
+#Preview { position: absolute; left: 16px; right: 16px; top: 16px; bottom: 62px; background-color: rgba(29, 28, 34, 0.35); border-radius: 10px; display: none; align-items: center; justify-content: center; }
+#Preview.preview--shown { display: flex; }
+.preview__card { background-color: rgb(248, 249, 250); border-radius: 14px; padding: 8px; }
+.preview__image { width: 300px; height: 200px; border-radius: 8px; }
+.preview__caption { margin: 6px 2px 0 2px; padding: 0; font-size: 11px; color: rgba(29, 28, 34, 0.55); white-space: normal; max-width: 300px; }
+
+/* The bottom row: Mode, the input field, Send and, set apart, Clear; 30 high, 16 above the window's lower edge. */
+.chip { position: absolute; bottom: 16px; width: 64px; height: 30px; margin: 0; padding: 0 0 0 14px; background-color: rgb(236, 238, 245); border-radius: 10px; font-size: 16px; color: rgb(29, 28, 34); -unity-text-align: middle-left; }
+.chip:hover { background-color: rgb(227, 229, 235); }
+.chip:active { background-color: rgb(185, 187, 193); }
+.chip--disabled, .chip--disabled:hover, .chip--disabled:active { background-color: rgb(201, 204, 211); }
+#Mode { left: 16px; }
+#Send { right: 94px; }
+#Clear { right: 14px; }
+#Input { position: absolute; left: 88px; right: 166px; bottom: 16px; height: 30px; margin: 0; padding: 0; }
+#Input .unity-base-text-field__input { margin: 0; padding: 2px 6px; border-width: 0; border-radius: 10px; background-color: rgb(236, 238, 245); font-size: 16px; color: rgb(29, 28, 34); -unity-text-align: middle-left; }
+#Input.input--empty .unity-base-text-field__input { color: rgba(29, 28, 34, 0.55); -unity-font-style: italic; }
+/* While typing does not work (voice mode, a switch, locked) the field is tinted like a disabled chip, as the uGUI field was; its text is not dimmed. */
+#Input:disabled { opacity: 1; }
+#Input:disabled .unity-base-text-field__input { opacity: 1; background-color: rgb(201, 204, 211); }

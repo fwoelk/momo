@@ -1,0 +1,25 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="StatusTitleBar.uss" />
+    <Style src="ItemTitleBar.uss" />
+    <ui:VisualElement name="Panel" picking-mode="Ignore">
+        <ui:VisualElement class="zone" picking-mode="Position">
+            <ui:VisualElement name="Line" picking-mode="Ignore" />
+            <ui:VisualElement name="Pill" picking-mode="Ignore">
+                <ui:VisualElement name="PillContent" picking-mode="Ignore">
+                    <ui:VisualElement name="Resize" class="button" tooltip="Change the size" picking-mode="Position">
+                        <ui:VisualElement name="ResizeIcon" class="icon" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:Label name="Version" picking-mode="Ignore" />
+                    <ui:VisualElement name="Pin" class="button" tooltip="Unpin: follow Momo" picking-mode="Position">
+                        <ui:VisualElement name="PinIcon" class="icon" picking-mode="Ignore" />
+                        <ui:Label name="Pin.unpinned" class="hint-variant" text="Pin it here" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="Close" class="button" tooltip="Close" picking-mode="Position">
+                        <ui:VisualElement name="CloseIcon" class="icon" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:Label name="Hint" picking-mode="Ignore" />
+    </ui:VisualElement>
+</ui:UXML>

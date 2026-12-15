@@ -1,0 +1,44 @@
+/* The status window (#276, #275). Pixels are the canvas pixels of the uGUI window it replaces: the surface is 240 wide; the panel is wider and
+   taller, so that the hint box (300 wide, below the element pointed at) has room. The surface is at the top; its height is set by the code. */
+#Panel { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+#Surface { position: absolute; left: 40px; top: 0; width: 240px; height: 106px; background-color: rgb(217, 220, 228); border-radius: 24px; }
+#Hint { position: absolute; left: 0; top: 0; width: 300px; padding: 4px 6px; background-color: rgb(43, 42, 48); color: white; font-size: 14px; border-radius: 10px; white-space: normal; display: none; }
+.hint-variant { display: none; }
+
+.button { position: absolute; top: 6px; width: 30px; height: 30px; background-color: rgb(236, 238, 245); border-radius: 10px; }
+.button:hover { background-color: rgb(227, 229, 235); }
+.button:active { background-color: rgb(185, 187, 193); }
+.button--disabled, .button--disabled:hover, .button--disabled:active { background-color: rgb(185, 187, 193); opacity: 0.5; }
+.icon { position: absolute; left: 3px; top: 3px; right: 3px; bottom: 3px; -unity-background-image-tint-color: rgb(29, 28, 34); }
+#Gear { left: 65px; }
+#Mic { left: 105px; }
+#Chat { left: 145px; }
+#GearIcon { background-image: resource("GearIcon"); }
+#MicIcon { background-image: resource("MicIcon"); -unity-background-image-tint-color: rgb(201, 58, 58); }
+#ChatIcon { background-image: resource("ChatIcon"); }
+#Cross { position: absolute; left: 0; top: 13.5px; width: 30px; height: 3px; rotate: 45deg; background-color: rgba(29, 28, 34, 0.55); display: none; }
+#Level { position: absolute; left: 3px; right: 3px; bottom: 2px; height: 3px; }
+#Fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background-color: rgba(29, 28, 34, 0.55); }
+.hidden { display: none; }
+.shown { display: flex; }
+
+#Status, #StatusProbe { margin: 0; padding: 0; position: absolute; right: 8px; font-size: 13px; color: rgb(201, 58, 58); -unity-text-align: middle-left; white-space: normal; }
+#LookIcon { position: absolute; width: 16px; height: 16px; background-image: resource("CameraIcon"); -unity-background-image-tint-color: rgb(201, 58, 58); display: none; }
+#LookIcon.shown { display: flex; }
+.component { margin: 0; position: absolute; width: 22px; height: 22px; -unity-background-image-tint-color: rgba(29, 28, 34, 0.55); }
+.queue { margin: 0; padding: 0; position: absolute; height: 22px; font-size: 18px; color: rgba(29, 28, 34, 0.55); -unity-text-align: middle-center; overflow: visible; }
+.badge { padding: 0; position: absolute; left: 50%; top: -6px; width: 16px; height: 14px; margin: 0 0 0 -8px; border-radius: 7px; background-color: rgb(43, 42, 48); color: white; font-size: 10px; -unity-text-align: middle-center; display: none; }
+.badge--shown { display: flex; }
+
+#Vad { left: 14px; bottom: 21px; background-image: resource("HeardIcon"); }
+#SpeechToText { left: 68px; bottom: 34px; background-image: resource("TranscribedIcon"); }
+#SttQueue { left: 36px; width: 32px; bottom: 34px; }
+#VoiceAnalysis { left: 68px; bottom: 8px; background-image: resource("AnalysedIcon"); }
+#AnalysisQueue { left: 36px; width: 32px; bottom: 8px; }
+#Agent { left: 130px; bottom: 21px; background-image: resource("ThinkingIcon"); }
+#MessageQueue { left: 90px; width: 40px; bottom: 21px; }
+#Tts { left: 192px; bottom: 21px; background-image: resource("SpokenIcon"); }
+#TtsQueue { left: 152px; width: 40px; bottom: 21px; }
+
+/* Measures the status line without touching the visible label: it has the same style and is never drawn. */
+#StatusProbe { visibility: hidden; }

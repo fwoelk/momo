@@ -1,0 +1,15 @@
+/* The title bar of the status window (#276, #125): a zone of the pill's size, centered on a short line; the pill widens from the line.
+   Pixels are the canvas pixels of the uGUI title bar it replaces. The panel is wider and taller than the zone: 12 px above it, so a ray that arrives from the window does not graze the collider's edge, and below it for the hint of the close button. */
+#Panel { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.zone { position: absolute; left: 30px; top: 12px; width: 260px; height: 26px; }
+#Line { position: absolute; left: 110px; top: 11.5px; width: 40px; height: 3px; background-color: rgba(255, 255, 255, 0.55); border-radius: 1.5px; }
+#Pill { position: absolute; left: 110px; top: 11.5px; width: 40px; height: 3px; background-color: rgb(217, 220, 228); border-radius: 13px; overflow: hidden; display: none; }
+#PillContent { position: absolute; left: 0; top: 0; width: 260px; height: 26px; }
+#Version { position: absolute; left: 14px; top: 0; width: 208px; height: 26px; margin: 0; padding: 0; font-size: 11px; color: rgba(29, 28, 34, 0.55); -unity-text-align: middle-left; white-space: nowrap; }
+#Hint { position: absolute; left: 0; top: 0; width: 300px; padding: 4px 6px; background-color: rgb(43, 42, 48); color: white; font-size: 14px; border-radius: 10px; white-space: normal; display: none; }
+
+.button { position: absolute; left: 226px; top: 2px; width: 24px; height: 22px; background-color: rgb(236, 238, 245); border-radius: 10px; }
+.button:hover { background-color: rgb(227, 229, 235); }
+.button:active { background-color: rgb(185, 187, 193); }
+.icon { position: absolute; left: 3px; top: 3px; right: 3px; bottom: 3px; -unity-background-image-tint-color: rgb(29, 28, 34); background-image: resource("CloseIcon"); }
+.hint-variant { display: none; }

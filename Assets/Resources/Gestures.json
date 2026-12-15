@@ -1,0 +1,8 @@
+{
+  "_comment": "The agent's gestures (#7, docs/adr/0013, docs/research/head-gestures.md): one-off head movements that add to the posture. axis is pitch (positive: face up), yaw or roll. shape dip: the angle is reached and left again each cycle, in one direction (a nod). shape swing: it goes to both sides, a sine (a shake). shape tilt: eased in over inSeconds, held for holdSeconds, eased out over outSeconds (a doubt). angle is the largest excursion in degrees, its sign the direction of the first one; cycleSeconds the time of one cycle; decay the factor each further cycle is smaller by. The timing of a nod cycle follows the literature; every angle and cycle count is a design value, to tune in the headset. Read by GesturePlayer.cs.",
+  "gestures": [
+    { "name": "nod", "axis": "pitch", "shape": "dip", "angle": -10, "cycles": 2, "cycleSeconds": 0.35, "decay": 0.7 },
+    { "name": "shake", "axis": "yaw", "shape": "swing", "angle": 12, "cycles": 2.5, "cycleSeconds": 0.4, "decay": 0.85 },
+    { "name": "doubt", "axis": "roll", "shape": "tilt", "angle": 10, "inSeconds": 0.4, "holdSeconds": 1.2, "outSeconds": 0.6 }
+  ]
+}

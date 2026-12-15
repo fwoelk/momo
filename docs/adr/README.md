@@ -1,0 +1,35 @@
+# Architecture decisions
+
+Architectural Decision Records (ADRs) for XR Claw. One decision per file, numbered in the order they were made; an ADR that is replaced keeps its file and gains a status line pointing at its successor.
+
+* [ADR 0001: Use Whisper (whisper.cpp) for speech-to-text](0001-use-whisper-for-speech-to-text.md)
+* [ADR 0002: Run speech-to-text on the laptop, not on the headset](0002-run-speech-to-text-on-the-laptop.md)
+* [ADR 0003: Use the audEERING model and the OpenClaw agent to extract user emotions](0003-use-audeering-model-and-openclaw-agent-for-emotion-extraction.md)
+* [ADR 0004: Use IndexTTS-2.5 for emotional text-to-speech](0004-use-indextts-for-emotional-text-to-speech.md) (superseded by ADR 0005)
+* [ADR 0005: Use Qwen3-TTS with streaming for low-latency emotional speech](0005-use-qwen3-tts-for-low-latency-emotional-speech.md)
+* [ADR 0006: Translate between PAD values and emotion categories with selectable emotion models](0006-translate-between-pad-and-emotion-categories-with-selectable-models.md)
+* [ADR 0007: Draw the smiley from reference faces by direction and distance](0007-draw-the-smiley-from-reference-faces-by-direction-and-distance.md)
+* [ADR 0008: Each emotion model brings its own reference faces](0008-each-emotion-model-brings-its-own-reference-faces.md)
+* [ADR 0009: Detect utterances with voice activity detection in Unity](0009-detect-utterances-with-voice-activity-detection-in-unity.md)
+* [ADR 0010: Recognize users by voice, and leave user memory to the agent](0010-recognize-users-by-voice-and-leave-user-memory-to-the-agent.md)
+* [ADR 0011: Give the agent a fixed persona core, kept in this repo](0011-give-the-agent-a-fixed-persona-core-kept-in-this-repo.md)
+* [ADR 0012: Announce tool use with a holding remark that the agent marks in its streamed reply](0012-announce-tool-use-with-a-holding-remark-marked-in-the-streamed-reply.md) (marker replaced by ADR 0014)
+* [ADR 0013: Every reference face gets a posture](0013-every-reference-face-gets-a-posture.md)
+* [ADR 0014: Pass cues in a cue line and signals as OpenClaw Server tool calls read over the WebSocket](0014-pass-cues-in-a-cue-line-and-signals-as-gateway-tool-calls.md) (chat over HTTP superseded by ADR 0015)
+* [ADR 0015: Send the chat over the OpenClaw Server WebSocket](0015-send-the-chat-over-the-gateway-websocket.md)
+* [ADR 0016: Let the agent decide how to react to overlapping input](0016-let-the-agent-decide-how-to-react-to-overlapping-input.md)
+* [ADR 0017: Open the XR Claw Server to the demo network in Wi-Fi mode](0017-open-the-laptop-services-to-the-demo-network-in-wi-fi-mode.md)
+* [ADR 0018: Tables shared by the client and the tools live in JSON files](0018-tables-shared-by-the-client-and-the-tools-live-in-json-files.md)
+* [ADR 0020: Render all text with TextMeshPro SDF at render scale 1.5](0020-render-all-text-with-textmeshpro-sdf-at-render-scale-1.5.md) (superseded by ADR 0024)
+* [ADR 0021: Communicate the shared workspace through the OpenClaw plugin and cues](0021-communicate-shared-workspace-through-gateway-plugin-and-cues.md)
+* [ADR 0022: Keep the affect state in Unity as a three-timescale PAD engine with the smiley as its single output](0022-keep-the-affect-state-in-a-three-timescale-pad-engine-with-the-smiley-as-output.md)
+* [ADR 0023: Render website items on the headset by default](0023-render-website-items-on-the-headset-by-default.md)
+* [ADR 0024: Render window text with Inter SDF in UI Toolkit at render scale 1.5](0024-render-window-text-with-inter-sdf-in-ui-toolkit.md)
+* [ADR 0025: Take looks with a plugin tool that waits for the headset](0025-take-looks-with-a-plugin-tool-that-waits-for-the-headset.md)
+* [ADR 0026: Run demo and development versions in parallel with distinct package IDs and OpenClaw Server agents](0026-parallel-demo-and-development-environments.md)
+* [ADR 0027: Render Markdown notes in the client with Markdig](0027-render-markdown-notes-in-the-client-with-markdig.md)
+* [ADR 0028: Teach languages in lessons through an agent skill, a lesson signal and a lesson cue](0028-teach-languages-in-lessons-through-an-agent-skill.md)
+* [ADR 0029: License the code under Apache-2.0 and the content under CC BY 4.0](0029-license-the-code-apache-2-and-the-content-cc-by-4.md)
+* [ADR 0030: Hand the OpenClaw Server to other sites as an install script and a config template](0030-hand-the-gateway-to-other-sites-as-install-script-and-config-template.md)
+
+To record a new decision, copy [template.md](template.md) to `NNNN-short-title.md` with the next number, and add it to the list above.

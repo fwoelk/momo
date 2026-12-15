@@ -1,0 +1,294 @@
+/* The settings window (#278). Pixels are the canvas pixels of the uGUI window it replaces (UiKit.SettingsWindowSize, 540 x 500): the
+   surface is at the top of the panel, which is taller, so that the hint of an element near the window's lower edge has room below it.
+   The colours are UiKit.Colors; hover, pressed and disabled are uGUI's colour tint of a button (x 0.96, x 0.784, x 0.784 at half
+   opacity over what lies below), as the chat window does (#277). */
+#Panel { position: absolute; left: 0; top: 0; right: 0; bottom: 0; color: rgb(29, 28, 34); font-size: 16px; }
+#Surface { position: absolute; left: 0; top: 0; width: 540px; height: 500px; background-color: rgb(217, 220, 228); border-radius: 24px; }
+#Hint { position: absolute; left: 0; top: 0; width: 300px; padding: 4px 6px; background-color: rgb(43, 42, 48); color: white; font-size: 14px; border-radius: 10px; white-space: normal; display: none; }
+.unity-label { margin: 0; padding: 0; }
+
+/* The tab headers: a row 16 from the window's sides, 14 from its top; each as wide as its label and 14 on each side, spread over the
+   row (#206: six equal ones do not fit). The selected one is a dark pill, the others have no background, like the tab headers of
+   Meta's system windows. */
+#Tabs { position: absolute; left: 16px; right: 16px; top: 14px; height: 38px; flex-direction: row; align-items: flex-start; justify-content: space-between; }
+.tab { padding: 6px 14px; border-radius: 10px; -unity-text-align: middle-left; white-space: nowrap; }
+.tab--selected { background-color: rgb(43, 42, 48); color: white; }
+.tab--selected:hover { background-color: rgb(41, 40, 46); }
+.tab--selected:active { background-color: rgb(34, 33, 38); }
+.disabled .tab--selected, .disabled .tab--selected:hover, .disabled .tab--selected:active { background-color: rgb(125, 127, 133); }
+
+/* The General tab: a page 16 from the window's sides and bottom and 58 from its top, scrolling when its sections are taller; no
+   scroller is shown. The sections are cards 4 apart. */
+#General { position: absolute; left: 16px; right: 16px; top: 58px; bottom: 16px; }
+#General .unity-scroll-view__content-viewport { margin: 0; }
+.section { background-color: rgb(236, 238, 245); border-radius: 10px; margin-bottom: 4px; }
+.section__title { -unity-font-style: bold; white-space: nowrap; }
+/* A section with a dropdown: the title at the left, the dropdown at the right, 12 apart. */
+.section--dropdown { flex-direction: row; align-items: center; padding: 10px 14px; }
+.section--dropdown > .section__title { flex-grow: 1; flex-shrink: 1; margin-right: 12px; }
+/* A section of stacked rows below its title, 8 apart. */
+.section--stack { padding: 12px 14px; }
+.section--stack > * { margin-top: 8px; }
+.section--stack > .section__title { margin-top: 0; }
+.text--wrapped { white-space: normal; }
+.text--dim { color: rgba(29, 28, 34, 0.55); }
+.row { flex-direction: row; align-items: center; height: 28px; }
+
+/* A dropdown: as wide as its widest option (the hidden sizer) plus 44, at most 276; the option shown ends in an ellipsis where it is
+   too long. The chevron is two strokes, 12 x 8. */
+.dropdown { flex-direction: row; align-items: center; flex-shrink: 0; height: 28px; max-width: 276px; padding: 0 12px; border-radius: 10px; background-color: rgb(223, 226, 232); }
+.dropdown:hover { background-color: rgb(214, 217, 223); }
+.dropdown:active { background-color: rgb(175, 177, 182); }
+.dropdown__field { flex-grow: 1; flex-shrink: 1; min-width: 0; overflow: hidden; }
+.dropdown__sizer { height: 0; overflow: hidden; visibility: hidden; }
+.dropdown__sizer > .unity-label, .dropdown__value { font-size: 14px; white-space: nowrap; }
+.dropdown__value { overflow: hidden; text-overflow: ellipsis; -unity-text-align: middle-right; }
+.dropdown__chevron { width: 12px; height: 8px; margin-left: 8px; flex-shrink: 0; }
+.chevron__stroke { position: absolute; top: 3px; width: 9px; height: 2px; border-radius: 1px; background-color: rgb(29, 28, 34); }
+.chevron__stroke--left { left: -1px; rotate: 45deg; }
+.chevron__stroke--right { left: 4px; rotate: -45deg; }
+
+/* The floating card of a dropdown, over the whole window: right-aligned with the dropdown, 6 below it, kept 8 above the window's lower
+   edge (placed by the code). A click beside it, on the transparent blocker, closes it. Its shadow lies 3 lower. */
+#Overlay { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.options { position: absolute; left: 0; top: 0; right: 0; bottom: 0; display: none; }
+.options--open { display: flex; }
+.options__card { position: absolute; min-width: 120px; max-width: 524px; padding: 6px 6px 4px 6px; border-radius: 10px; background-color: rgb(248, 249, 250); }
+.options__shadow { position: absolute; border-radius: 10px; background-color: rgba(0, 0, 0, 0.25); }
+.option { padding: 7px 14px; margin-bottom: 2px; border-radius: 10px; }
+.option__label { font-size: 14px; white-space: nowrap; -unity-text-align: middle-right; }
+.option--selected { background-color: rgb(43, 42, 48); }
+.option--selected > .option__label { color: white; }
+.disabled .option--selected { background-color: rgb(141, 141, 144); }
+
+/* The inputs a model declares (#298): a fixed icon column left of the name in every option and in the closed chip. The chip is as wide
+   as the list: the card's 6 + option's 14 inset and the chip's 20 put the columns at the same place, and the chevron takes the room the
+   list spends on its right padding. Text-only models leave the column empty. */
+.dropdown--inputs { max-width: 524px; padding-left: 20px; padding-right: 0; }
+.dropdown--inputs .dropdown__row { flex-direction: row; align-items: center; }
+.dropdown--inputs .dropdown__inputs { width: 44px; flex-shrink: 0; flex-direction: row; align-items: center; }
+.dropdown--inputs .dropdown__sizer > .unity-label { margin-left: 44px; }
+.dropdown--inputs .dropdown__value { flex-grow: 1; flex-shrink: 1; min-width: 0; -unity-text-align: middle-left; }
+.option--inputs { flex-direction: row; align-items: center; }
+.option--inputs > .option__label { flex-grow: 1; min-width: 0; -unity-text-align: middle-left; }
+.option__inputs { width: 44px; flex-shrink: 0; flex-direction: row; align-items: center; }
+.input-icon { width: 16px; height: 16px; margin-right: 3px; flex-shrink: 0; -unity-background-scale-mode: scale-to-fit;
+    -unity-background-image-tint-color: rgb(141, 141, 144); }
+.input-icon--image { background-image: resource("ImageIcon"); }
+.input-icon--video { background-image: resource("VideoIcon"); }
+.option--selected .input-icon { -unity-background-image-tint-color: white; }
+.disabled .input-icon { -unity-background-image-tint-color: rgb(175, 177, 182); }
+
+/* A button on a card: a chip in the neutral grey, its label 14 from its left. */
+.button { height: 24px; padding: 0 0 0 14px; border-radius: 10px; background-color: rgb(223, 226, 232); -unity-text-align: middle-left; flex-shrink: 0; }
+.button:hover { background-color: rgb(214, 217, 223); }
+.button:active { background-color: rgb(175, 177, 182); }
+.disabled .button, .button.disabled, .disabled .button:hover, .button.disabled:hover, .disabled .button:active, .button.disabled:active,
+.disabled .dropdown, .dropdown.disabled, .disabled .dropdown:hover, .dropdown.disabled:hover, .disabled .dropdown:active, .dropdown.disabled:active { background-color: rgb(205, 208, 213); }
+
+/* A stored user: the name, the number of voiceprints ending 75 from the right, and Delete, 70 wide. */
+.user__name { flex-grow: 1; align-self: stretch; -unity-text-align: middle-left; }
+.user__count { width: 35px; margin-right: 5px; align-self: stretch; -unity-text-align: middle-right; }
+#Delete { width: 70px; }
+/* The question before deleting: the text, then Yes and No, 60 wide and 10 apart, 4 below it. */
+.question > .row { margin-top: 4px; }
+.button--answer { width: 60px; margin-right: 10px; }
+
+/* Introduce: the name field, then Introduce (75 wide) and Discard (70 wide), 5 apart. The field lies on the card in its colour. */
+#Name { flex-grow: 1; height: 24px; margin: 0 5px 0 0; padding: 0; }
+#Name .unity-base-text-field__input { margin: 0; padding: 2px 6px; border-width: 0; border-radius: 10px; background-color: rgb(236, 238, 245); color: rgb(29, 28, 34); -unity-text-align: middle-left; }
+.input--empty .unity-base-text-field__input { color: rgba(29, 28, 34, 0.55); -unity-font-style: italic; }
+#Name:disabled { opacity: 1; }
+#Name:disabled .unity-base-text-field__input { opacity: 1; background-color: rgb(211, 212, 219); }
+#Introduce > .row > #Introduce { width: 75px; margin-right: 5px; white-space: normal; }
+#Discard { width: 70px; white-space: normal; }
+
+/* A page of a tab other than General: placed like the General page; the code shows the one of the tab shown. Cards 4 apart. */
+.page { position: absolute; left: 16px; right: 16px; top: 58px; bottom: 16px; display: none; }
+.page .unity-scroll-view__content-viewport { margin: 0; }
+.card { border-radius: 10px; margin-bottom: 4px; }
+
+/* A slider row (UiKit.CreateSlider): the label, the slider and its value, 30 high. The track is 8 high in the accent colour, the knob
+   16 x 22 and light; the knob's middle runs from 8 to 8 before the track's ends. */
+.slider-row { flex-direction: row; align-items: center; min-height: 30px; }
+.slider-row__label { font-size: 12px; white-space: nowrap; overflow: hidden; }
+.slider-row__value { font-size: 12px; -unity-text-align: middle-right; white-space: nowrap; }
+.slider { flex-grow: 1; flex-shrink: 1; margin: 0; height: 30px; }
+.slider .unity-base-field__input { margin: 0; padding: 0; height: 30px; }
+.slider .unity-base-slider__drag-container { height: 30px; margin: 0; }
+.slider .unity-base-slider__tracker { position: absolute; left: 0; right: 0; top: 11px; height: 8px; margin: 0; border-width: 0; border-radius: 4px; background-color: rgb(43, 42, 48); }
+.slider .unity-base-slider__dragger { position: absolute; top: 4px; width: 16px; height: 22px; margin: 0; border-width: 0; border-radius: 8px; background-color: rgb(248, 249, 250); }
+.slider .unity-base-slider__dragger-border { display: none; }
+
+/* The TTS tab (#279): three cards, padded 14 x 10, their rows 5 apart (Live Prompt & Dispatch 4), and Reset defaults below them. */
+.tts-card { padding: 10px 14px 5px 14px; background-color: rgb(236, 238, 245); }
+.tts-card > * { margin-bottom: 5px; }
+.tts-card--voice { background-color: rgb(232, 235, 243); }
+.tts-card--live { padding-bottom: 6px; background-color: rgb(223, 227, 236); }
+.tts-card--live > * { margin-bottom: 4px; }
+.tts-title { -unity-font-style: bold; font-size: 13px; flex-grow: 1; flex-shrink: 1; white-space: nowrap; }
+.tts-caption { -unity-font-style: bold; font-size: 10px; color: rgba(29, 28, 34, 0.55); white-space: nowrap; }
+.tts-header { flex-direction: row; align-items: center; min-height: 28px; }
+.tts-columns { flex-direction: row; }
+.tts-column { flex-grow: 1; flex-basis: 0; }
+.tts-column > .tts-caption { margin-bottom: 3px; }
+#TtsLanguage { margin-left: 8px; }
+/* A dropdown as wide as its column, the option at its left. */
+.dropdown--wide { max-width: none; }
+.dropdown--wide .dropdown__value { -unity-text-align: middle-left; }
+#Definition { min-height: 38px; margin: 0; padding: 0; }
+#Definition .unity-base-text-field__input { margin: 0; padding: 2px 6px; border-width: 0; border-radius: 10px; background-color: rgb(223, 226, 232); color: rgb(29, 28, 34); font-size: 12px; white-space: normal; -unity-text-align: upper-left; }
+#Definition:disabled { opacity: 1; }
+.tts-notice { min-height: 32px; padding: 7px 10px; border-radius: 10px; background-color: rgb(223, 226, 232); justify-content: center; }
+.tts-notice__text { font-size: 11px; -unity-font-style: italic; color: rgba(29, 28, 34, 0.55); white-space: normal; }
+.tts-slider__label { width: 100px; }
+.tts-slider { margin: 0 5px; }
+.tts-slider__value { width: 45px; }
+.tts-live-header { flex-direction: row; align-items: center; min-height: 20px; }
+.tts-status { -unity-font-style: bold; font-size: 10px; color: rgb(57, 140, 54); -unity-text-align: middle-right; white-space: nowrap; }
+.tts-dispatch { padding: 8px 10px; border-radius: 10px; background-color: rgb(248, 249, 250); }
+.tts-dispatch__instruction { -unity-font-style: bold; font-size: 12px; color: rgb(43, 42, 48); white-space: normal; }
+.tts-dispatch__excerpt { margin-top: 4px; font-size: 11px; color: rgba(29, 28, 34, 0.55); white-space: normal; }
+.tts-reset-row { flex-direction: row; justify-content: center; align-items: center; min-height: 30px; }
+.tts-reset { width: 130px; height: 28px; padding: 0; -unity-text-align: middle-center; }
+
+/* The VAD tab (#280), in the cards of the General tab. The plot is 190 high: the meter at its left, 120 wide, its scale from 8 above
+   the plot's bottom (VadTimeline.PlotBottom) to its top; the timeline from 24 right of the meter to the plot's right edge. The bar is
+   8 from the meter's left and 16 wide; the ticks cross it by 3 on each side; the labels stand 6 right of it, 14 high. The code places
+   the fill, the ticks, the labels and the unit at their levels. */
+.plot { height: 190px; }
+.meter { position: absolute; left: 0; top: 0; bottom: 8px; width: 120px; }
+.meter__bar { position: absolute; left: 8px; width: 16px; top: 0; bottom: 0; border-radius: 4px; background-color: rgb(223, 226, 232); }
+.meter__fill { position: absolute; left: 8px; width: 16px; bottom: 0; height: 0; }
+.meter__tick { position: absolute; left: 5px; width: 22px; height: 2px; display: none; }
+.meter__tick--stat { background-color: rgb(138, 109, 0); }
+.meter__tick--noise { background-color: rgb(47, 111, 208); }
+.meter__tick--speech { background-color: rgb(216, 69, 63); }
+.meter__label { position: absolute; left: 30px; width: 90px; height: 14px; font-size: 11px; white-space: nowrap; -unity-text-align: middle-left; display: none; }
+.meter--stat { color: rgb(138, 109, 0); }
+.meter--noise { color: rgb(47, 111, 208); }
+.meter--speech { color: rgb(216, 69, 63); }
+.meter__unit { color: rgba(29, 28, 34, 0.55); }
+.timeline { position: absolute; left: 144px; right: 0; top: 0; bottom: 0; }
+.timeline__label { position: absolute; width: 30px; height: 14px; font-size: 11px; -unity-font-style: bold; white-space: nowrap; }
+
+/* The microphone controls: a row 8 apart, sharing the width. The checkbox: a 20 box with a checkmark 4 inside it, its label 10 right
+   of it, 14 px. The buttons: 30 high, their label 13 px. */
+.mic-controls { flex-direction: row; align-items: center; }
+.mic-controls > * { flex-grow: 1; margin-left: 8px; }
+#AutoReopen { margin-left: 0; }
+.checkbox { flex-direction: row; align-items: center; min-height: 26px; }
+.checkbox__box { width: 20px; height: 20px; border-radius: 4px; background-color: rgb(223, 226, 232); }
+.checkbox__checkmark { position: absolute; left: 4px; top: 4px; right: 4px; bottom: 4px; border-radius: 2px; background-color: rgb(43, 42, 48); display: none; }
+.checkbox--on .checkbox__checkmark { display: flex; }
+.checkbox__label { margin-left: 10px; font-size: 14px; white-space: nowrap; }
+.mic-button { height: 30px; padding: 6px 8px; border-radius: 10px; background-color: rgb(223, 226, 232); font-size: 13px; white-space: nowrap; -unity-text-align: middle-center; }
+.mic-button:hover, .checkbox:hover .checkbox__box { background-color: rgb(214, 217, 223); }
+.mic-button:active, .checkbox:active .checkbox__box { background-color: rgb(175, 177, 182); }
+.disabled .mic-button, .disabled .checkbox__box { background-color: rgb(205, 208, 213); }
+
+/* An utterance: 46 high; Play, 30 x 30, at its left, a triangle in it; the number (40 to 72) and the transcript (from 76) in its upper
+   half, the details (from 40) in its lower half. */
+.utterance { height: 46px; display: none; }
+.utterance__play { position: absolute; left: 0; top: 8px; width: 30px; height: 30px; border-radius: 10px; background-color: rgb(223, 226, 232); }
+.utterance__play:hover { background-color: rgb(214, 217, 223); }
+.utterance__play:active { background-color: rgb(175, 177, 182); }
+.utterance__icon { position: absolute; left: 10px; top: 8px; width: 0; height: 0; border-left-width: 12px; border-top-width: 7px; border-bottom-width: 7px;
+    border-left-color: rgb(29, 28, 34); border-top-color: rgba(0, 0, 0, 0); border-bottom-color: rgba(0, 0, 0, 0); }
+.utterance__number { position: absolute; left: 40px; width: 32px; top: 0; height: 23px; -unity-font-style: bold; white-space: nowrap; -unity-text-align: middle-left; }
+.utterance__title { position: absolute; left: 76px; right: 0; top: 0; height: 23px; white-space: nowrap; overflow: hidden; -unity-text-align: middle-left; }
+.utterance__detail { position: absolute; left: 40px; right: 0; bottom: 0; height: 23px; font-size: 12px; color: rgba(29, 28, 34, 0.55); white-space: nowrap; overflow: hidden; -unity-text-align: middle-left; }
+
+/* The Affect tab (#281), as its uGUI page (AffectTab, #252): a fixed top 220 high, the PAD cube's card 2/3 of the width, beside it, 8
+   apart, the Emotional reaction switch (38 high) over the trajectory chart, 8 apart; below it, 8 apart, the groups that scroll, 8 apart. */
+.hint-variant { display: none; }
+.affect-top { position: absolute; left: 0; right: 0; top: 0; height: 220px; flex-direction: row; }
+.affect-card { background-color: rgb(236, 238, 245); border-radius: 10px; }
+.affect-cube { flex-grow: 2; flex-basis: 0; padding: 10px 12px; }
+/* The cube's padding of 24 counts into its basis; a basis of 12 here keeps the split at 2/3 to 1/3 of the width less the gap. */
+.affect-side { flex-grow: 1; flex-basis: 12px; margin-left: 8px; }
+.affect-switch { height: 38px; padding: 0 10px; flex-direction: row; align-items: center; }
+.affect-switch__title { flex-grow: 1; font-size: 12px; white-space: nowrap; }
+.affect-chart { flex-grow: 1; margin-top: 8px; padding: 10px; }
+.affect-scroll { position: absolute; left: 0; right: 0; top: 228px; bottom: 0; }
+/* The groups of the page stand 4 apart, as the cards of the VAD tab. */
+.affect-scroll > .affect-row, .affect-scroll > .affect-group { margin-bottom: 4px; }
+
+/* The headers of the cube and the chart, 22 high, 8 above what they head. The cube's buttons: 24 x 20, 6 apart, 12 before P; 11 px bold. */
+.affect-header { height: 22px; flex-direction: row; align-items: center; margin-bottom: 8px; flex-shrink: 0; }
+.affect-header--chips { justify-content: flex-end; }
+.affect-header__title { flex-grow: 1; font-size: 13px; -unity-font-style: bold; white-space: nowrap; }
+.cube-button { width: 24px; height: 20px; margin-left: 6px; border-radius: 8px; background-color: rgb(223, 226, 232); font-size: 11px; -unity-font-style: bold; -unity-text-align: middle-center; }
+.cube-button--group { margin-left: 12px; }
+.cube-button:hover, .chip:hover, .affect-button--light:hover { background-color: rgb(214, 217, 223); }
+.cube-button:active, .chip:active, .affect-button--light:active { background-color: rgb(175, 177, 182); }
+/* The plot of the cube: the cube is drawn in front of it; the values of T, M and C at its lower left, 6 in, 10 px bold. */
+.cube-plot { flex-grow: 1; border-radius: 6px; background-color: rgb(246, 247, 251); }
+/* UI Toolkit text ignores <mspace>: wider letters keep the width of the uGUI columns. */
+.cube-values { position: absolute; left: 6px; bottom: 6px; font-size: 10px; -unity-font-style: bold; white-space: nowrap; letter-spacing: 2px; word-spacing: 4px; }
+
+/* The switch: a 32 x 18 pill, its knob 14 and 2 inside it, at the right while On. */
+.switch { width: 32px; height: 18px; border-radius: 9px; background-color: rgb(223, 226, 232); flex-shrink: 0; margin-left: 6px; }
+.switch__knob { position: absolute; left: 2px; top: 2px; width: 14px; height: 14px; border-radius: 7px; background-color: rgb(248, 249, 250); }
+.switch--on { background-color: rgb(43, 42, 48); }
+.switch--on > .switch__knob { left: 16px; }
+
+/* A chip: 11 px, 9 by 4 around its label, 6 apart; the selected one dark. Pleasure is dimmed while Off. */
+.chip { padding: 4px 9px; margin-left: 6px; border-radius: 8px; background-color: rgb(223, 226, 232); font-size: 11px; white-space: nowrap; }
+.chip--selected, .chip--selected:hover, .chip--selected:active { background-color: rgb(43, 42, 48); color: white; }
+.chip.disabled { opacity: 0.4; }
+.chart { flex-grow: 1; }
+.chart__label { position: absolute; height: 11px; font-size: 10px; white-space: nowrap; }
+
+/* The groups that scroll: a row of buttons and sliders 8 apart; two cards side by side, as wide; cards with a title of 13 px. */
+/* USS has no :first-child: every child stands 8 right of the one before, and the row starts 8 further left. */
+.affect-row { flex-direction: row; align-items: center; margin-left: -8px; }
+.affect-row > * { margin-left: 8px; }
+.affect-row--cards { align-items: stretch; }
+.affect-half { flex-grow: 1; flex-basis: 0; margin-bottom: 0; }
+.affect-group { margin-bottom: 0; }
+.affect-group__title { font-size: 13px; }
+.affect-body { font-size: 12px; white-space: normal; }
+/* A button: 12 px bold, 14 by 6 around its label (Pause 10), radius 8; light, or the accent. */
+.affect-button { padding: 6px 14px; border-radius: 8px; font-size: 12px; -unity-font-style: bold; white-space: nowrap; -unity-text-align: middle-center; flex-shrink: 0; }
+.affect-button--chip { padding: 6px 10px; }
+.affect-button--light { background-color: rgb(223, 226, 232); }
+.affect-button--accent { background-color: rgb(43, 42, 48); color: white; }
+.affect-button--paused, .affect-button--paused:hover, .affect-button--paused:active { background-color: rgb(43, 42, 48); color: white; }
+.affect-speed { flex-grow: 1; }
+/* The slider rows: the label 72 wide (Speed 36, the half-lives 118), the slider, its value 44 wide, 8 apart. */
+.affect-label { width: 72px; flex-shrink: 0; margin-right: 8px; }
+.affect-label--speed { width: 36px; flex-shrink: 0; margin-right: 8px; }
+.affect-label--half-life { width: 118px; flex-shrink: 0; margin-right: 8px; }
+.affect-label--intensity { flex-shrink: 0; margin: 0 8px; }
+.affect-value { width: 44px; flex-shrink: 0; margin-left: 8px; }
+.affect-impulse { width: 72px; padding: 6px 0; }
+/* The buttons of the Gesture card share its width. */
+.affect-gesture { flex-grow: 1; flex-basis: 0; }
+/* The category row keeps the uGUI places: the dropdown takes the room left, Model and its name stand where Model's dropdown was. */
+.affect-dropdown { flex-grow: 1; }
+.affect-dropdown > .dropdown { max-width: none; }
+.affect-spacer { width: 53px; }
+.affect-model { width: 145px; font-size: 14px; padding: 0 34px 0 12px; -unity-text-align: middle-right; flex-shrink: 0; }
+.disabled .affect-button--light, .disabled .chip, .disabled .cube-button { background-color: rgb(205, 208, 213); }
+
+/* The Speaker tab (#206): who Momo talks to, the matches with bar and zone chip, the thresholds and their zone strip. */
+.talks-to { padding: 2px 10px; border-radius: 10px; -unity-font-style: bold; white-space: nowrap; }
+#ForceUnknown { width: 120px; margin-left: 10px; }
+.button--centered { padding: 0; -unity-text-align: middle-center; }
+.row--end { justify-content: flex-end; }
+.match { flex-direction: row; align-items: center; height: 20px; font-size: 14px; }
+.match__user { width: 64px; margin-right: 8px; overflow: hidden; white-space: nowrap; }
+.match__bar { flex-grow: 1; flex-shrink: 1; height: 10px; margin-right: 8px; border-radius: 5px; background-color: rgb(223, 226, 232); overflow: hidden; }
+.match__fill { height: 100%; width: 0; }
+.match__score { width: 38px; margin-right: 8px; -unity-text-align: middle-right; }
+.match__zone { width: 58px; padding: 1px 0; font-size: 11px; border-radius: 9px; -unity-text-align: middle-center; }
+.zone--below { background-color: rgb(205, 208, 213); }
+.zone--unsure { background-color: rgb(240, 215, 140); }
+.zone--sure { background-color: rgb(150, 200, 150); }
+.threshold__label { width: 112px; }
+.threshold__value { width: 45px; }
+.zones { flex-direction: row; height: 22px; border-radius: 6px; overflow: hidden; }
+.zones__zone { height: 100%; font-size: 11px; -unity-text-align: middle-center; overflow: hidden; white-space: nowrap; }
+.zones__scale { flex-direction: row; justify-content: space-between; margin-top: 2px; }
+.zones__scale > Label { font-size: 10px; color: rgba(29, 28, 34, 0.55); }

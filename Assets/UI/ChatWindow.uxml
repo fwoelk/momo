@@ -1,0 +1,21 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="ChatWindow.uss" />
+    <ui:VisualElement name="Panel" picking-mode="Ignore">
+        <ui:VisualElement name="Surface" picking-mode="Ignore">
+            <ui:ScrollView name="Log" mode="Vertical" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Auto" mouse-wheel-scroll-size="20" touch-scroll-type="Clamped" />
+            <ui:VisualElement name="Preview" class="preview" picking-mode="Position" tooltip="Click to close the look.">
+                <ui:VisualElement name="PreviewCard" class="preview__card" picking-mode="Ignore">
+                    <ui:Image name="PreviewImage" class="preview__image" picking-mode="Ignore" />
+                    <ui:Label name="PreviewCaption" class="preview__caption" picking-mode="Ignore" text="Look Momo took at 14:02. Nothing is written to disk." />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:Label name="Mode" class="chip" text="Voice" tooltip="Voice mode: Momo listens and speaks. Click to type instead." picking-mode="Position">
+                <ui:Label name="Mode.text" class="hint-variant" text="Text mode: type your messages, and Momo only writes. Click to talk instead." picking-mode="Ignore" />
+            </ui:Label>
+            <ui:TextField name="Input" placeholder-text="Message..." />
+            <ui:Label name="Send" class="chip" text="Send" tooltip="Send your message to Momo. Enter does the same." picking-mode="Position" />
+            <ui:Label name="Clear" class="chip" text="Clear" tooltip="Clear the messages shown here. Momo keeps what she remembers." picking-mode="Position" />
+        </ui:VisualElement>
+        <ui:Label name="Hint" picking-mode="Ignore" />
+    </ui:VisualElement>
+</ui:UXML>

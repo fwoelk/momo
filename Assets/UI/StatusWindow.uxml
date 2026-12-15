@@ -1,0 +1,42 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="StatusWindow.uss" />
+    <ui:VisualElement name="Panel" picking-mode="Ignore">
+        <ui:VisualElement name="Surface" picking-mode="Ignore">
+            <ui:VisualElement name="Gear" class="button" tooltip="Settings and diagnostics: click to open." picking-mode="Position">
+                <ui:VisualElement name="GearIcon" class="icon" picking-mode="Ignore" />
+                <ui:Label name="Gear.open" class="hint-variant" text="Settings and diagnostics: click to close." picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="Mic" class="button" tooltip="Microphone: Momo hears you. Click to mute. The bar shows how loud you are; red: Momo is hearing an utterance." picking-mode="Position">
+                <ui:VisualElement name="MicIcon" class="icon" picking-mode="Ignore" />
+                <ui:VisualElement name="Cross" picking-mode="Ignore" />
+                <ui:VisualElement name="Level" picking-mode="Ignore"><ui:VisualElement name="Fill" picking-mode="Ignore" /></ui:VisualElement>
+                <ui:Label name="Mic.muted" class="hint-variant" text="Muted: Momo doesn't hear you. Click to unmute." picking-mode="Ignore" />
+                <ui:Label name="Mic.text" class="hint-variant" text="Microphone: off in text mode." picking-mode="Ignore" />
+                <ui:Label name="Mic.none" class="hint-variant" text="Microphone: not available." picking-mode="Ignore" />
+                <ui:Label name="Mic.locked" class="hint-variant" text="Microphone: off while the settings change." picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="Chat" class="button" tooltip="Chat window: click to open." picking-mode="Position">
+                <ui:VisualElement name="ChatIcon" class="icon" picking-mode="Ignore" />
+                <ui:Label name="Chat.open" class="hint-variant" text="Chat window: click to close." picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="LookIcon" picking-mode="Ignore" />
+            <ui:Label name="Status" picking-mode="Ignore" />
+            <ui:Label name="StatusProbe" picking-mode="Ignore" />
+            <ui:VisualElement name="Vad" class="component" tooltip="VAD (voice activity detection): pulses while you speak." picking-mode="Position" />
+            <ui:VisualElement name="SpeechToText" class="component" tooltip="Speech-to-text: your speech is turned into text. Red: speech recognition failed." picking-mode="Position" />
+            <ui:Label name="SttQueue" class="queue" tooltip="Waiting to be transcribed: a number shows how many utterances wait." text="›" picking-mode="Position"><ui:Label name="SttQueueCount" class="badge" picking-mode="Ignore" /></ui:Label>
+            <ui:VisualElement name="VoiceAnalysis" class="component" tooltip="Voice analysis: the voice is analysed for who speaks and how. Red: the voice analysis server failed; Momo carries on without it." picking-mode="Position" />
+            <ui:Label name="AnalysisQueue" class="queue" tooltip="Waiting to be analysed: a number shows how many utterances wait." text="›" picking-mode="Position"><ui:Label name="AnalysisQueueCount" class="badge" picking-mode="Ignore" /></ui:Label>
+            <ui:VisualElement name="Agent" class="component" tooltip="Agent run: pulses while Momo works on your message, the icon shows what she does. Red: that activity failed (the LLM, a tool or the memory)." picking-mode="Position">
+                <ui:Label name="Agent.thinking" class="hint-variant hint-prefix" text="Momo is thinking." picking-mode="Ignore" />
+                <ui:Label name="Agent.lookingup" class="hint-variant hint-prefix" text="Momo is looking something up." picking-mode="Ignore" />
+                <ui:Label name="Agent.remembering" class="hint-variant hint-prefix" text="Momo is remembering." picking-mode="Ignore" />
+                <ui:Label name="Agent.looking" class="hint-variant hint-prefix" text="Momo is looking through the headset camera." picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:Label name="MessageQueue" class="queue" tooltip="Waiting for Momo: a number shows how many complete messages wait." text="›" picking-mode="Position"><ui:Label name="MessageQueueCount" class="badge" picking-mode="Ignore" /></ui:Label>
+            <ui:VisualElement name="Tts" class="component" tooltip="TTS (text-to-speech): pulses while Momo speaks the reply. Red: the voice failed, or you interrupted it." picking-mode="Position" />
+            <ui:Label name="TtsQueue" class="queue" tooltip="Waiting to be spoken: a number shows how many replies wait." text="›" picking-mode="Position"><ui:Label name="TtsQueueCount" class="badge" picking-mode="Ignore" /></ui:Label>
+        </ui:VisualElement>
+        <ui:Label name="Hint" picking-mode="Ignore" />
+    </ui:VisualElement>
+</ui:UXML>

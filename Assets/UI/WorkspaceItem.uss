@@ -1,0 +1,72 @@
+/* The framing of a workspace item (#283, from the uGUI framing of #208, #214, #225): the window card, the top bar with the title and the
+   item type, and the content card. Pixels are the canvas pixels of the uGUI item it replaces (UiKit.MetersPerPixel each); the panel is the
+   window: 360 x 420, 460 x 540 or 580 x 680. Used by TextItem.uxml and WebsiteItem.uxml. The frame and the top bar are unnamed: they take the pointer (WorkspaceItem.IsPointedAt)
+   without a hint of their own. */
+#Panel { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.frame { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: rgb(217, 220, 228); border-radius: 20px; }
+.top-bar { position: absolute; left: 12px; right: 12px; top: 10px; height: 22px; background-color: rgb(43, 42, 48); border-radius: 10px; }
+#Title { position: absolute; left: 10px; right: 30%; top: 0; bottom: 0; margin: 0; padding: 0; font-size: 11px; -unity-font-style: bold; color: white; -unity-text-align: middle-left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#Type { position: absolute; left: 70%; right: 10px; top: 0; bottom: 0; margin: 0; padding: 0; font-size: 10px; -unity-font-style: bold; color: white; -unity-text-align: middle-right; white-space: nowrap; }
+#Hint { position: absolute; left: 0; top: 0; width: 300px; padding: 4px 6px; background-color: rgb(43, 42, 48); color: white; font-size: 14px; border-radius: 10px; white-space: normal; display: none; }
+.hint-variant { display: none; }
+#Notice { position: absolute; left: 20px; right: 20px; bottom: 20px; margin: 0; padding: 4px 8px; background-color: rgb(43, 42, 48); color: white; font-size: 12px; border-radius: 10px; white-space: normal; display: none; }
+
+/* Text item: the content card 12 from the window's edges and 38 from its top; the text 14 from the card's left, 24 from its right, where
+   the scroller (8 wide, 4 from the card's edge, 6 from its top and bottom) shows while the text is longer than the card. */
+#Content { position: absolute; left: 12px; right: 12px; bottom: 12px; top: 38px; background-color: rgb(236, 238, 245); border-radius: 10px; }
+#Content .unity-scroll-view__content-viewport { margin: 12px 24px 12px 14px; }
+#Content .unity-scroller--vertical { position: absolute; right: 4px; top: 6px; bottom: 6px; width: 8px; min-width: 8px; margin: 0; border-width: 0; background-color: rgba(0, 0, 0, 0); }
+#Content .unity-scroller__low-button, #Content .unity-scroller__high-button { display: none; }
+#Content .unity-scroller__slider { position: absolute; left: 0; right: 0; top: 0; bottom: 0; margin: 0; width: 8px; min-width: 8px; }
+#Content .unity-base-slider__input { margin: 0; }
+#Content .unity-base-slider__tracker { left: 0; right: 0; top: 0; bottom: 0; margin: 0; border-width: 0; background-color: rgb(223, 226, 232); border-radius: 4px; }
+#Content .unity-base-slider__dragger { left: 0; width: 8px; margin: 0; border-width: 0; background-color: rgba(29, 28, 34, 0.55); border-radius: 4px; }
+#Content .unity-base-slider__dragger-border { display: none; }
+#Body { margin: 0; padding: 0; font-size: 13px; color: rgb(29, 28, 34); white-space: normal; -unity-text-align: upper-left; }
+
+/* Markdown note (#332): one element per block in #Markdown, 8 px apart; headings 20 / 17 / 15 / 13 px bold. */
+.md-block { margin: 8px 0 0 0; padding: 0; font-size: 13px; color: rgb(29, 28, 34); white-space: normal; -unity-text-align: upper-left; }
+.md-h1 { font-size: 20px; -unity-font-style: bold; }
+.md-h2 { font-size: 17px; -unity-font-style: bold; margin-top: 12px; }
+.md-h3 { font-size: 15px; -unity-font-style: bold; margin-top: 10px; }
+.md-h4 { font-size: 13px; -unity-font-style: bold; margin-top: 8px; }
+/* Lists, task boxes, quotes and rules (#333): lists indent 16 px, task box 11 px, quote bar 3 px, rule 1 px. */
+.md-quote { padding-left: 10px; border-left-width: 3px; border-left-color: rgba(29, 28, 34, 0.35); }
+.md-quote .md-block { color: rgba(29, 28, 34, 0.65); }
+.md-quote > .md-block { margin-top: 4px; }
+.md-rule { height: 1px; margin-top: 12px; margin-bottom: 4px; background-color: rgba(29, 28, 34, 0.25); }
+.md-list { margin-top: 4px; }
+.md-li { flex-direction: row; margin-top: 2px; }
+.md-marker { min-width: 16px; margin: 0; padding: 0; font-size: 13px; color: rgb(29, 28, 34); -unity-text-align: upper-left; }
+.md-task { width: 11px; height: 11px; min-width: 11px; margin: 2px 5px 0 0; border-width: 1px; border-color: rgba(29, 28, 34, 0.55); border-radius: 2px; background-color: rgba(0, 0, 0, 0); }
+.md-task--done { background-color: rgb(29, 28, 34); border-color: rgb(29, 28, 34); }
+.md-task__mark { position: absolute; left: 2.5px; top: 0.5px; width: 4px; height: 6.5px; border-right-width: 1.5px; border-bottom-width: 1.5px; border-color: white; rotate: 45deg; display: none; }
+.md-task--done > .md-task__mark { display: flex; }
+.md-li-body { flex-grow: 1; flex-shrink: 1; }
+.md-li-body > .md-block { margin-top: 0; }
+.md-li-body .md-list { margin-left: 16px; margin-top: 2px; }
+/* Code blocks (#334): monospace 12 px on the darker card tone, wrapped to the text width, whitespace kept. */
+.md-code { font-size: 12px; white-space: pre-wrap; padding: 8px; border-radius: 6px; background-color: rgb(223, 226, 232); }
+.md-quote .md-code { color: rgb(29, 28, 34); }
+/* Tables (#335): full text width, equal columns that wrap (flex-basis 0, min-width 0), 1 px borders (the table draws left and top, each cell right and bottom). */
+.md-table { border-left-width: 1px; border-top-width: 1px; border-color: rgb(205, 209, 219); }
+.md-tr { flex-direction: row; }
+.md-td { flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-width: 0; margin: 0; padding: 4px 6px; font-size: 12px; white-space: normal; color: rgb(29, 28, 34); -unity-text-align: upper-left; border-right-width: 1px; border-bottom-width: 1px; border-color: rgb(205, 209, 219); }
+.md-tr--header > .md-td { -unity-font-style: bold; background-color: rgb(223, 226, 232); }
+#Markdown { margin-top: -8px; }
+
+/* Website item: the window card is only a frame (20 wide at the sides and the bottom, 38 at the top, behind the top bar) around a hole in
+   which the page lies, so the draw order of the panel and the page does not matter. Back, Forward and Reload lie at the left of the top
+   bar, the page address after them. */
+.item--website .frame { background-color: rgba(0, 0, 0, 0); border-color: rgb(217, 220, 228); border-left-width: 20px; border-right-width: 20px; border-bottom-width: 20px; border-top-width: 38px; }
+.item--website #Title { left: 76px; }
+.nav { position: absolute; top: 2px; width: 20px; height: 18px; background-color: rgba(255, 255, 255, 0.13); border-radius: 5px; }
+#Back { left: 6px; }
+#Forward { left: 28px; }
+#Reload { left: 50px; }
+.nav__icon { position: absolute; left: 3px; right: 3px; top: 2px; bottom: 2px; -unity-background-image-tint-color: white; -unity-background-scale-mode: scale-to-fit; }
+.nav--disabled .nav__icon { -unity-background-image-tint-color: rgba(255, 255, 255, 0.35); }
+#BackIcon { background-image: resource("BackIcon"); }
+#ForwardIcon { background-image: resource("ForwardIcon"); }
+#ReloadIcon { background-image: resource("ReloadIcon"); }
+#PageHint { position: absolute; left: 20px; right: 20px; top: 38px; bottom: 20px; margin: 0; padding: 0; background-color: rgb(236, 238, 245); border-radius: 10px; font-size: 13px; -unity-font-style: bold; color: rgb(29, 28, 34); -unity-text-align: middle-center; white-space: normal; display: none; }

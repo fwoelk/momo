@@ -1,0 +1,13 @@
+{
+    "name": "XRClaw.Editor",
+    "rootNamespace": "",
+    "references": [
+        "XRClaw",
+        "UnityEngine.UI",
+        "Unity.TextMeshPro"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "autoReferenced": false
+}

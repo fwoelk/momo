@@ -1,0 +1,8 @@
+/* The title bar of a workspace item (#283, from the uGUI TitleBar of #210): the status window's bar (StatusTitleBar.uss) with Resize at
+   the left and Pin left of Close; the title between them. Pixels are the canvas pixels of the uGUI bar. */
+#Resize { left: 10px; }
+#Pin { left: 198px; }
+#Version { left: 38px; width: 156px; overflow: hidden; }
+#ResizeIcon { background-image: resource("ResizeIcon"); }
+#PinIcon { background-image: resource("PinActiveIcon"); }
+.pin--unpinned #PinIcon { background-image: resource("PinInactiveIcon"); }

@@ -1,0 +1,15 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="WorkspaceItem.uss" />
+    <ui:VisualElement name="Panel" picking-mode="Ignore">
+        <ui:VisualElement class="frame" picking-mode="Position" />
+        <ui:VisualElement class="top-bar" picking-mode="Position">
+            <ui:Label name="Title" picking-mode="Ignore" />
+            <ui:Label name="Type" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:ScrollView name="Content" mode="Vertical" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Auto" mouse-wheel-scroll-size="20" touch-scroll-type="Clamped">
+            <ui:Label name="Body" picking-mode="Ignore" />
+        </ui:ScrollView>
+        <ui:Label name="Notice" picking-mode="Ignore" />
+        <ui:Label name="Hint" picking-mode="Ignore" />
+    </ui:VisualElement>
+</ui:UXML>

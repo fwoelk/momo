@@ -1,0 +1,16 @@
+{
+    "name": "XRClaw",
+    "rootNamespace": "",
+    "references": [
+        "Unity.InputSystem",
+        "UnityEngine.UI",
+        "Unity.TextMeshPro",
+        "Unity.XR.Interaction.Toolkit",
+        "Unity.XR.ARFoundation",
+        "Unity.XR.ARSubsystems",
+        "Unity.XR.CoreUtils",
+        "AgentMotion",
+        "XRWebview"
+    ],
+    "autoReferenced": true
+}

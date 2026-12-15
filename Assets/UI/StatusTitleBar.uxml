@@ -1,0 +1,17 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="StatusTitleBar.uss" />
+    <ui:VisualElement name="Panel" picking-mode="Ignore">
+        <ui:VisualElement class="zone" picking-mode="Position">
+            <ui:VisualElement name="Line" picking-mode="Ignore" />
+            <ui:VisualElement name="Pill" picking-mode="Ignore">
+                <ui:VisualElement name="PillContent" picking-mode="Ignore">
+                    <ui:Label name="Version" picking-mode="Ignore" />
+                    <ui:VisualElement name="Close" class="button" tooltip="Close XR Claw" picking-mode="Position">
+                        <ui:VisualElement name="CloseIcon" class="icon" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:Label name="Hint" picking-mode="Ignore" />
+    </ui:VisualElement>
+</ui:UXML>

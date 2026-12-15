@@ -1,0 +1,22 @@
+{
+  "_comment": "Canonical defaults for text-to-speech configuration, persona prompt, thresholds, and category wordings (docs/adr/0018). Read by Unity (TtsSettings, QwenTtsServerTTS) and Python tools (tools/tts/evaluate.py).",
+  "model": "Qwen3-TTS 1.7B CustomVoice",
+  "speaker": "aiden",
+  "language": "Auto",
+  "speed": 1.0,
+  "temperature": 0.3,
+  "personaPrompt": "A warm, youthful, gender-ambiguous voice with a soft, clear, and slightly playful tone. Speaks at a steady, natural conversational pace with genuine curiosity and gentle warmth, avoiding robotic monotone as well as exaggerated cartoonish pitch shifts.",
+  "slightlyBelow": 0.5,
+  "veryFrom": 0.85,
+  "categories": [
+    { "name": "neutral", "slightly": "Neutral, even tone.", "plain": "Neutral, even tone.", "very": "Neutral, even tone." },
+    { "name": "joy", "slightly": "Slightly joyful, happy and cheerful.", "plain": "Joyful, happy and cheerful.", "very": "Very joyful, happy and cheerful." },
+    { "name": "trust", "slightly": "Slightly calm and relaxed.", "plain": "Calm and relaxed.", "very": "Very calm and relaxed." },
+    { "name": "fear", "slightly": "Slightly afraid and nervous.", "plain": "Afraid and nervous.", "very": "Very afraid and nervous." },
+    { "name": "surprise", "slightly": "Slightly surprised and amazed.", "plain": "Surprised and amazed.", "very": "Very surprised and amazed." },
+    { "name": "sadness", "slightly": "Slightly sad and quiet.", "plain": "Sad and quiet.", "very": "Very sad and quiet." },
+    { "name": "disgust", "slightly": "Slightly disgusted.", "plain": "Disgusted.", "very": "Very disgusted." },
+    { "name": "anger", "slightly": "Slightly angry and annoyed.", "plain": "Angry and annoyed.", "very": "Very angry and annoyed." },
+    { "name": "anticipation", "slightly": "Slightly curious and interested.", "plain": "Curious and interested.", "very": "Very curious and interested." }
+  ]
+}

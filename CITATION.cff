@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use XR Claw in your research, please cite the paper (in preparation) and this software."
+title: "XR Claw"
+type: software
+license: Apache-2.0
+authors:
+  - family-names: Woelk
+    given-names: Felix
+    affiliation: "HAW Kiel"
+preferred-citation:
+  type: article
+  title: "Momo: An Emotionally Aware XR Tutor"
+  status: in-preparation
+  year: 2027
+  authors:
+    - family-names: Woelk
+      given-names: Felix
+    - family-names: Putzar
+      given-names: Larissa
+    - family-names: Schmidt
+      given-names: Susanne
+    - family-names: Lukosch
+      given-names: Stephan
+  collection-title: "IEEE International Conference on Artificial Intelligence and Virtual Reality (AIVR 2027)"

@@ -1,0 +1,27 @@
+# ==== OpenClaw workspace .gitignore ====
+
+# Dreaming output (dream diary + phase reports) - may paraphrase private
+# session details and is regenerated nightly.
+DREAMS.md
+dreams.md
+memory/dreaming/
+memory/.dreams
+
+# Memory / notes - daily notes + dreaming output, kept out of git for now.
+memory/
+
+# Local environment / secrets sidecar - never commit (may hold git creds, tokens).
+.env
+
+# Internal OpenClaw workspace state / migration artifacts
+openclaw-workspace-state.json*
+*workspace-state.json*
+
+# Media inbound attachments
+media/inbound/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.swp
+*~

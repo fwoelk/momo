@@ -1,0 +1,23 @@
+{
+    "name": "XRClaw.Tests",
+    "rootNamespace": "",
+    "references": [
+        "XRClaw",
+        "XRClaw.Tests.Support",
+        "XRWebview",
+        "UnityEngine.UI",
+        "Unity.TextMeshPro",
+        "Unity.XR.Interaction.Toolkit",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll",
+        "Newtonsoft.Json.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ]
+}

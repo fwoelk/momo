@@ -1,0 +1,11 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <!-- One look of the chat window (#296): the JPEG the headset took as a thumbnail, with the caption "Look · time" below it.
+         The code fills in the picture and the caption; a click opens the large preview over the chat window. -->
+    <ui:VisualElement name="Look" class="look" picking-mode="Position" tooltip="The look Momo took for this reply. Click to enlarge.">
+        <ui:Image name="LookImage" class="look__image" picking-mode="Ignore" />
+        <ui:VisualElement name="LookCaptionRow" class="look__caption-row" picking-mode="Ignore">
+            <ui:VisualElement name="LookIcon" class="look__icon" picking-mode="Ignore" />
+            <ui:Label name="LookCaption" class="look__caption" picking-mode="Ignore" text="Look · 14:02" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

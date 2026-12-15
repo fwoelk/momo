@@ -1,0 +1,591 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <!-- The settings window (#278): the tab headers, the General tab and the floating option cards of its dropdowns. The STT (#361), TTS (#279), VAD
+         (#280), Affect (#281) and Speaker (#206) tabs are pages here too. Sections the scene lacks are removed by the code. -->
+    <Style src="SettingsWindow.uss" />
+    <ui:VisualElement name="Panel" picking-mode="Ignore">
+        <ui:VisualElement name="Surface" picking-mode="Ignore">
+            <ui:VisualElement name="Tabs" picking-mode="Ignore">
+                <ui:Label name="GeneralTab" class="tab" text="General" tooltip="The model, the thinking level, how turns run, the waiting snippets, the camera and how Momo moves." picking-mode="Position" />
+                <ui:Label name="SpeakerTab" class="tab" text="Speaker" tooltip="Who Momo thinks she talks to, how the voice recognition decides it, and the stored users." picking-mode="Position" />
+                <ui:Label name="SttTab" class="tab" text="STT" tooltip="How Momo hears you: the language you speak, or Auto to let Whisper detect it." picking-mode="Position" />
+                <ui:Label name="TtsTab" class="tab" text="TTS" tooltip="How Momo's voice sounds: the speaker, the language and the pace." picking-mode="Position" />
+                <ui:Label name="VadTab" class="tab" text="VAD" tooltip="Voice activity detection: watch the microphone level and the speech threshold, and reset the microphone." picking-mode="Position" />
+                <ui:Label name="AffectTab" class="tab" text="Affect" tooltip="Momo's temperament, mood and current emotion: watch, trace and steer them." picking-mode="Position" />
+            </ui:VisualElement>
+            <ui:ScrollView name="General" mode="Vertical" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden" mouse-wheel-scroll-size="20" touch-scroll-type="Clamped">
+            <ui:VisualElement name="Model" class="section section--dropdown" picking-mode="Ignore">
+                <ui:Label name="Title" class="section__title" text="Model" picking-mode="Ignore" />
+                <ui:VisualElement name="Dropdown" class="dropdown dropdown--inputs" tooltip="The language model the agent uses, among those the OpenClaw Server offers. Empty while the OpenClaw Server is not connected." picking-mode="Position">
+                    <ui:VisualElement name="Field" class="dropdown__field" picking-mode="Ignore">
+                        <ui:VisualElement name="Sizer" class="dropdown__sizer" picking-mode="Ignore" />
+                        <ui:VisualElement name="Row" class="dropdown__row" picking-mode="Ignore">
+                            <ui:VisualElement name="Inputs" class="dropdown__inputs" picking-mode="Ignore">
+                                <ui:VisualElement name="Image" class="input-icon input-icon--image" picking-mode="Position" tooltip="Reads images" />
+                                <ui:VisualElement name="Video" class="input-icon input-icon--video" picking-mode="Position" tooltip="Reads videos" />
+                            </ui:VisualElement>
+                            <ui:Label name="Value" class="dropdown__value" text="–" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement name="Chevron" class="dropdown__chevron" picking-mode="Ignore">
+                        <ui:VisualElement class="chevron__stroke chevron__stroke--left" picking-mode="Ignore" />
+                        <ui:VisualElement class="chevron__stroke chevron__stroke--right" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="Thinking" class="section section--dropdown" picking-mode="Ignore">
+                <ui:Label name="Title" class="section__title" text="Thinking" picking-mode="Ignore" />
+                <ui:VisualElement name="Dropdown" class="dropdown" tooltip="How much the model thinks before it answers, among the levels the OpenClaw Server offers for it." picking-mode="Position">
+                    <ui:VisualElement name="Field" class="dropdown__field" picking-mode="Ignore">
+                        <ui:VisualElement name="Sizer" class="dropdown__sizer" picking-mode="Ignore" />
+                        <ui:Label name="Value" class="dropdown__value" text="–" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="Chevron" class="dropdown__chevron" picking-mode="Ignore">
+                        <ui:VisualElement class="chevron__stroke chevron__stroke--left" picking-mode="Ignore" />
+                        <ui:VisualElement class="chevron__stroke chevron__stroke--right" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="Sequential" class="section section--dropdown" picking-mode="Ignore">
+                <ui:Label name="Title" class="section__title" text="Sequential workflow" picking-mode="Ignore" />
+                <ui:VisualElement name="Dropdown" class="dropdown" tooltip="On: one turn at a time; Momo hears nothing until she has spoken her reply. Off: you can go on talking while she answers." picking-mode="Position">
+                    <ui:VisualElement name="Field" class="dropdown__field" picking-mode="Ignore">
+                        <ui:VisualElement name="Sizer" class="dropdown__sizer" picking-mode="Ignore" />
+                        <ui:Label name="Value" class="dropdown__value" text="–" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="Chevron" class="dropdown__chevron" picking-mode="Ignore">
+                        <ui:VisualElement class="chevron__stroke chevron__stroke--left" picking-mode="Ignore" />
+                        <ui:VisualElement class="chevron__stroke chevron__stroke--right" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="Snippets" class="section section--dropdown" picking-mode="Ignore">
+                <ui:Label name="Title" class="section__title" text="Play waiting snippets" picking-mode="Ignore" />
+                <ui:VisualElement name="Dropdown" class="dropdown" tooltip="On: Momo plays short sounds while the agent thinks." picking-mode="Position">
+                    <ui:VisualElement name="Field" class="dropdown__field" picking-mode="Ignore">
+                        <ui:VisualElement name="Sizer" class="dropdown__sizer" picking-mode="Ignore" />
+                        <ui:Label name="Value" class="dropdown__value" text="–" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="Chevron" class="dropdown__chevron" picking-mode="Ignore">
+                        <ui:VisualElement class="chevron__stroke chevron__stroke--left" picking-mode="Ignore" />
+                        <ui:VisualElement class="chevron__stroke chevron__stroke--right" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="Camera" class="section section--dropdown" picking-mode="Ignore">
+                <ui:Label name="Title" class="section__title" text="Camera" picking-mode="Ignore" />
+                <ui:VisualElement name="Dropdown" class="dropdown" tooltip="On: Momo may take a look through your headset camera when the conversation gives her a reason. Off: she says the camera is off." picking-mode="Position">
+                    <ui:VisualElement name="Field" class="dropdown__field" picking-mode="Ignore">
+                        <ui:VisualElement name="Sizer" class="dropdown__sizer" picking-mode="Ignore" />
+                        <ui:Label name="Value" class="dropdown__value" text="–" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="Chevron" class="dropdown__chevron" picking-mode="Ignore">
+                        <ui:VisualElement class="chevron__stroke chevron__stroke--left" picking-mode="Ignore" />
+                        <ui:VisualElement class="chevron__stroke chevron__stroke--right" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="Motion" class="section section--dropdown" picking-mode="Ignore">
+                <ui:Label name="Title" class="section__title" text="Movement" picking-mode="Ignore" />
+                <ui:VisualElement name="Dropdown" class="dropdown" tooltip="How Momo moves. Fixed: she stays where she is. Relative to user: she keeps her place next to you. Intelligent: she chooses where to be." picking-mode="Position">
+                    <ui:VisualElement name="Field" class="dropdown__field" picking-mode="Ignore">
+                        <ui:VisualElement name="Sizer" class="dropdown__sizer" picking-mode="Ignore" />
+                        <ui:Label name="Value" class="dropdown__value" text="–" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="Chevron" class="dropdown__chevron" picking-mode="Ignore">
+                        <ui:VisualElement class="chevron__stroke chevron__stroke--left" picking-mode="Ignore" />
+                        <ui:VisualElement class="chevron__stroke chevron__stroke--right" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            </ui:ScrollView>
+            <!-- The STT tab (#361): the language of speech-to-text, and the language detected for the last utterance. -->
+            <ui:ScrollView name="Stt" class="page" mode="Vertical" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden" mouse-wheel-scroll-size="20" touch-scroll-type="Clamped">
+            <ui:VisualElement name="SttLanguage" class="section section--dropdown" picking-mode="Ignore">
+                <ui:Label name="Title" class="section__title" text="Language" tooltip="The language you speak. Auto: Whisper detects the language of each utterance. A fixed language is more reliable for short utterances." picking-mode="Position" />
+                <ui:VisualElement name="Dropdown" class="dropdown" tooltip="The language you speak. Auto: Whisper detects the language of each utterance. A fixed language is more reliable for short utterances." picking-mode="Position">
+                    <ui:VisualElement name="Field" class="dropdown__field" picking-mode="Ignore">
+                        <ui:VisualElement name="Sizer" class="dropdown__sizer" picking-mode="Ignore" />
+                        <ui:Label name="Value" class="dropdown__value" text="–" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="Chevron" class="dropdown__chevron" picking-mode="Ignore">
+                        <ui:VisualElement class="chevron__stroke chevron__stroke--left" picking-mode="Ignore" />
+                        <ui:VisualElement class="chevron__stroke chevron__stroke--right" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="Detected" class="section section--dropdown" tooltip="The language Whisper detected for your last utterance. A dash while a fixed language is chosen." picking-mode="Position">
+                <ui:Label name="Title" class="section__title" text="Detected" picking-mode="Ignore" />
+                <ui:Label name="Value" text="–" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="AutoNotice" class="tts-notice" picking-mode="Ignore">
+                <ui:Label name="NoticeText" class="tts-notice__text" text="Under Auto the agent replies in the language you spoke." picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="HintNotice" class="tts-notice" style="display: none;" picking-mode="Ignore">
+                <ui:Label name="NoticeText" class="tts-notice__text" text="" picking-mode="Ignore" />
+            </ui:VisualElement>
+            </ui:ScrollView>
+            <!-- The TTS tab (#279): Voice Character & Identity, Acoustics & Sampling, Live Prompt & Dispatch, Reset defaults. -->
+            <ui:ScrollView name="Tts" class="page" mode="Vertical" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden" mouse-wheel-scroll-size="20" touch-scroll-type="Clamped">
+            <ui:VisualElement name="VoiceCharacter" class="card tts-card tts-card--voice" picking-mode="Ignore">
+                <ui:VisualElement name="TtsModel" class="tts-header" picking-mode="Ignore">
+                    <ui:Label name="Title" class="tts-title" text="Voice Character &amp; Identity" picking-mode="Ignore" />
+                    <ui:VisualElement name="Dropdown" class="dropdown" tooltip="Selects the MLX TTS model architecture (1.7B for full expression and style conditioning; 0.6B for faster lightweight inference)." picking-mode="Position">
+                        <ui:VisualElement name="Field" class="dropdown__field" picking-mode="Ignore">
+                            <ui:VisualElement name="Sizer" class="dropdown__sizer" picking-mode="Ignore" />
+                            <ui:Label name="Value" class="dropdown__value" text="–" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:VisualElement name="Chevron" class="dropdown__chevron" picking-mode="Ignore">
+                            <ui:VisualElement class="chevron__stroke chevron__stroke--left" picking-mode="Ignore" />
+                            <ui:VisualElement class="chevron__stroke chevron__stroke--right" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement name="SubRow" class="tts-columns" picking-mode="Ignore">
+                    <ui:VisualElement name="TtsSpeaker" class="tts-column" picking-mode="Ignore">
+                        <ui:Label name="Label" class="tts-caption" text="PRESET SPEAKER" picking-mode="Ignore" />
+                        <ui:VisualElement name="Dropdown" class="dropdown dropdown--wide" tooltip="Picks Momo's base preset voice identity." picking-mode="Position">
+                        <ui:VisualElement name="Field" class="dropdown__field" picking-mode="Ignore">
+                            <ui:VisualElement name="Sizer" class="dropdown__sizer" picking-mode="Ignore" />
+                            <ui:Label name="Value" class="dropdown__value" text="–" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:VisualElement name="Chevron" class="dropdown__chevron" picking-mode="Ignore">
+                            <ui:VisualElement class="chevron__stroke chevron__stroke--left" picking-mode="Ignore" />
+                            <ui:VisualElement class="chevron__stroke chevron__stroke--right" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement name="TtsLanguage" class="tts-column" picking-mode="Ignore">
+                        <ui:Label name="Label" class="tts-caption" text="LANGUAGE" tooltip="Auto: the voice speaks the STT language (the detected one under STT Auto). A fixed language is always spoken, whatever you speak." picking-mode="Position" />
+                        <ui:VisualElement name="Dropdown" class="dropdown dropdown--wide" tooltip="Auto: the voice speaks the STT language (the detected one under STT Auto). A fixed language is always spoken, whatever you speak." picking-mode="Position">
+                        <ui:VisualElement name="Field" class="dropdown__field" picking-mode="Ignore">
+                            <ui:VisualElement name="Sizer" class="dropdown__sizer" picking-mode="Ignore" />
+                            <ui:Label name="Value" class="dropdown__value" text="–" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:VisualElement name="Chevron" class="dropdown__chevron" picking-mode="Ignore">
+                            <ui:VisualElement class="chevron__stroke chevron__stroke--left" picking-mode="Ignore" />
+                            <ui:VisualElement class="chevron__stroke chevron__stroke--right" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement name="VoiceSpeaks" class="section section--dropdown" tooltip="The language the voice speaks now: the fixed language, else the STT language." picking-mode="Position">
+                    <ui:Label name="Title" class="section__title" text="Voice speaks" picking-mode="Ignore" />
+                    <ui:Label name="Value" text="English" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="LanguageWarning" class="tts-notice" picking-mode="Ignore">
+                    <ui:Label name="NoticeText" class="tts-notice__text" text="A fixed language ignores the STT language: replies may be read in the wrong voice." picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:Label name="DefinitionLabel" class="tts-caption" text="SPEAKER MODULATION / PERSONA TIMBRE" picking-mode="Ignore" />
+                <ui:TextField name="Definition" multiline="true" max-length="400" placeholder-text="Optional persona timbre (e.g. A warm, friendly companion)..." tooltip="Multi-line style modifier prepended to emotion instructions on 1.7B (up to 400 characters). Disabled on 0.6B." />
+                <ui:VisualElement name="DisabledNotice" class="tts-notice" picking-mode="Ignore">
+                    <ui:Label name="NoticeText" class="tts-notice__text" text="0.6B model does not support prompt conditioning." picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="Acoustics" class="card tts-card" picking-mode="Ignore">
+                <ui:Label name="Title" class="section__title" text="Acoustics &amp; Sampling" picking-mode="Ignore" />
+                <ui:VisualElement name="Speed" class="slider-row" tooltip="Adjusts speech pacing (0.50× to 2.00×, default 1.00×)." picking-mode="Position">
+                    <ui:Label name="Label" class="slider-row__label tts-slider__label" text="Pace (Speed)" picking-mode="Ignore" />
+                    <ui:Slider name="Slider" class="slider tts-slider" />
+                    <ui:Label name="Value" class="slider-row__value tts-slider__value" text="–" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="Temperature" class="slider-row" tooltip="Controls sampling variability and pitch variation (0.00 to 1.00, default 0.30)." picking-mode="Position">
+                    <ui:Label name="Label" class="slider-row__label tts-slider__label" text="Sampling Temp" picking-mode="Ignore" />
+                    <ui:Slider name="Slider" class="slider tts-slider" />
+                    <ui:Label name="Value" class="slider-row__value tts-slider__value" text="–" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="LiveDispatch" class="card tts-card tts-card--live" picking-mode="Ignore">
+                <ui:VisualElement name="LiveHeader" class="tts-live-header" picking-mode="Ignore">
+                    <ui:Label name="Title" class="tts-title" text="Live Prompt &amp; Dispatch" picking-mode="Ignore" />
+                    <ui:Label name="Status" class="tts-status" text="● STREAMING READY" tooltip="Indicates whether the local MLX TTS server is available and ready to stream speech." picking-mode="Position" />
+                </ui:VisualElement>
+                <ui:VisualElement name="DispatchBox" class="tts-dispatch" tooltip="Shows the composed style instruction sent to the model and an excerpt of the last dispatched text." picking-mode="Position">
+                    <ui:Label name="Instruction" class="tts-dispatch__instruction" picking-mode="Ignore" />
+                    <ui:Label name="Excerpt" class="tts-dispatch__excerpt" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="ResetRow" class="tts-reset-row" picking-mode="Ignore">
+                <ui:Label name="Reset" class="button tts-reset" text="Reset defaults" tooltip="Restores all voice, model, language, acoustic, and style settings to canonical defaults." picking-mode="Position" />
+            </ui:VisualElement>
+            </ui:ScrollView>
+            <!-- The VAD tab (#280): the meter and the timeline, the numbers, the microphone controls and the last five utterances. -->
+            <ui:ScrollView name="Vad" class="page" mode="Vertical" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden" mouse-wheel-scroll-size="20" touch-scroll-type="Clamped">
+            <ui:VisualElement name="Timeline" class="section section--stack" picking-mode="Ignore">
+                <ui:Label name="Title" class="section__title" text="Last 30 s" picking-mode="Ignore" />
+                <ui:VisualElement name="Plot" class="plot" picking-mode="Ignore">
+                    <ui:VisualElement name="Meter" class="meter" picking-mode="Ignore">
+                        <ui:VisualElement name="Bar" class="meter__bar" tooltip="Level meter, -80 to 0 dBFS: the level of the microphone now, red while it counts as speech." picking-mode="Position" />
+                        <ui:VisualElement name="Fill" class="meter__fill" picking-mode="Ignore" />
+                        <ui:VisualElement name="TickMax" class="meter__tick meter__tick--stat" picking-mode="Ignore" />
+                        <ui:VisualElement name="TickMean" class="meter__tick meter__tick--stat" picking-mode="Ignore" />
+                        <ui:VisualElement name="TickMedian" class="meter__tick meter__tick--stat" picking-mode="Ignore" />
+                        <ui:VisualElement name="TickNoise" class="meter__tick meter__tick--noise" picking-mode="Ignore" />
+                        <ui:VisualElement name="TickSpeech" class="meter__tick meter__tick--speech" picking-mode="Ignore" />
+                        <ui:Label name="LabelMax" class="meter__label meter--stat" tooltip="max: the loudest frame of the background noise detection window (the last 5 s)." picking-mode="Position" />
+                        <ui:Label name="LabelMean" class="meter__label meter--stat" tooltip="mean: the mean level of the background noise detection window." picking-mode="Position" />
+                        <ui:Label name="LabelMedian" class="meter__label meter--stat" tooltip="median: the median level of the background noise detection window." picking-mode="Position" />
+                        <ui:Label name="LabelNoise" class="meter__label meter--noise" tooltip="noise: the background noise level, the quietest frame of the detection window. The speech threshold is 4 times this." picking-mode="Position" />
+                        <ui:Label name="LabelSpeech" class="meter__label meter--speech" tooltip="speech: the speech threshold. A frame louder than this counts as speech. 4 times the background noise level, but never below -54 dBFS." picking-mode="Position" />
+                        <ui:Label name="Unit" class="meter__label meter__unit" text="dBFS" tooltip="dBFS: decibels relative to full scale; 0 is the loudest the microphone can record." picking-mode="Position" />
+                    </ui:VisualElement>
+                    <VadTimeline name="Timeline" class="timeline" tooltip="The last 30 s. Bars: the level, red where it counted as speech. Red line: the speech threshold. Blue line: the background noise level. Shaded at the right: the background noise detection window, with its fill below. Purple: digital silence. Shaded and numbered: the utterances. Orange line: the microphone was closed and opened again, R by the Reopen button, X by the Reset audio sys button, A by Automatic reopen." picking-mode="Position" />
+                </ui:VisualElement>
+                <ui:Label name="State" class="text--wrapped text--dim" tooltip="Says why the timeline is paused: the microphone is muted or missing, or the app is in text mode." picking-mode="Position" />
+            </ui:VisualElement>
+            <ui:VisualElement name="Numbers" class="section section--stack" picking-mode="Ignore">
+                <ui:Label name="Title" class="section__title" text="Numbers" picking-mode="Ignore" />
+                <ui:Label name="Body" class="text--wrapped" tooltip="The speech threshold and the background noise level now, and how many frames of the background noise detection window are digital silence." picking-mode="Position" />
+            </ui:VisualElement>
+            <ui:VisualElement name="Microphone" class="section section--stack" picking-mode="Ignore">
+                <ui:Label name="Title" class="section__title" text="Microphone" picking-mode="Ignore" />
+                <ui:VisualElement name="Controls" class="mic-controls" picking-mode="Ignore">
+                    <ui:VisualElement name="AutoReopen" class="checkbox" tooltip="Automatically reopens the microphone after 2 s with no samples. Turn off to test manual resets; headset sleep/wake still reopens the microphone." picking-mode="Position">
+                        <ui:VisualElement name="Box" class="checkbox__box" picking-mode="Ignore">
+                            <ui:VisualElement name="Checkmark" class="checkbox__checkmark" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:Label name="Label" class="checkbox__label" text="Automatic reopen" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:Label name="Reopen" class="mic-button" text="Reopen (0.5 s)" tooltip="Closes the microphone, waits 0.5 s for the OS to release the stream, and opens it again." picking-mode="Position" />
+                    <ui:Label name="ResetAudio" class="mic-button" text="Reset audio sys" tooltip="Closes the microphone, stops active speech and replay audio, resets Unity's audio subsystem, waits 0.5 s, and reopens the microphone." picking-mode="Position" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="Utterances" class="section section--stack" picking-mode="Ignore">
+                <ui:Label name="Title" class="section__title" text="Last utterances" picking-mode="Ignore" />
+                <ui:VisualElement name="Row0" class="utterance" tooltip="An utterance as it was sent to speech recognition: its number, the start of the transcript ([empty]: nothing recognised), when it was said, how long, how it ended (pause, or cut at the longest length) and its level." picking-mode="Position">
+                    <ui:VisualElement name="Play" class="utterance__play" tooltip="Play this utterance as it was sent to speech recognition, louder. The microphone is muted while it plays." picking-mode="Position">
+                        <ui:VisualElement name="Icon" class="utterance__icon" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:Label name="Number" class="utterance__number" picking-mode="Ignore" />
+                    <ui:Label name="Title" class="utterance__title" picking-mode="Ignore" />
+                    <ui:Label name="Detail" class="utterance__detail" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="Row1" class="utterance" tooltip="An utterance as it was sent to speech recognition: its number, the start of the transcript ([empty]: nothing recognised), when it was said, how long, how it ended (pause, or cut at the longest length) and its level." picking-mode="Position">
+                    <ui:VisualElement name="Play" class="utterance__play" tooltip="Play this utterance as it was sent to speech recognition, louder. The microphone is muted while it plays." picking-mode="Position">
+                        <ui:VisualElement name="Icon" class="utterance__icon" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:Label name="Number" class="utterance__number" picking-mode="Ignore" />
+                    <ui:Label name="Title" class="utterance__title" picking-mode="Ignore" />
+                    <ui:Label name="Detail" class="utterance__detail" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="Row2" class="utterance" tooltip="An utterance as it was sent to speech recognition: its number, the start of the transcript ([empty]: nothing recognised), when it was said, how long, how it ended (pause, or cut at the longest length) and its level." picking-mode="Position">
+                    <ui:VisualElement name="Play" class="utterance__play" tooltip="Play this utterance as it was sent to speech recognition, louder. The microphone is muted while it plays." picking-mode="Position">
+                        <ui:VisualElement name="Icon" class="utterance__icon" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:Label name="Number" class="utterance__number" picking-mode="Ignore" />
+                    <ui:Label name="Title" class="utterance__title" picking-mode="Ignore" />
+                    <ui:Label name="Detail" class="utterance__detail" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="Row3" class="utterance" tooltip="An utterance as it was sent to speech recognition: its number, the start of the transcript ([empty]: nothing recognised), when it was said, how long, how it ended (pause, or cut at the longest length) and its level." picking-mode="Position">
+                    <ui:VisualElement name="Play" class="utterance__play" tooltip="Play this utterance as it was sent to speech recognition, louder. The microphone is muted while it plays." picking-mode="Position">
+                        <ui:VisualElement name="Icon" class="utterance__icon" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:Label name="Number" class="utterance__number" picking-mode="Ignore" />
+                    <ui:Label name="Title" class="utterance__title" picking-mode="Ignore" />
+                    <ui:Label name="Detail" class="utterance__detail" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="Row4" class="utterance" tooltip="An utterance as it was sent to speech recognition: its number, the start of the transcript ([empty]: nothing recognised), when it was said, how long, how it ended (pause, or cut at the longest length) and its level." picking-mode="Position">
+                    <ui:VisualElement name="Play" class="utterance__play" tooltip="Play this utterance as it was sent to speech recognition, louder. The microphone is muted while it plays." picking-mode="Position">
+                        <ui:VisualElement name="Icon" class="utterance__icon" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:Label name="Number" class="utterance__number" picking-mode="Ignore" />
+                    <ui:Label name="Title" class="utterance__title" picking-mode="Ignore" />
+                    <ui:Label name="Detail" class="utterance__detail" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            </ui:ScrollView>
+            <!-- The Affect tab (#281): a fixed top (the PAD cube's card, the Emotional reaction switch and the trajectory chart) over the
+                 scrolling groups. The cube itself is 3D geometry in front of CubePlot (PadCube); hints of the state Off are "<name>.off". -->
+            <ui:VisualElement name="Affect" class="page" picking-mode="Ignore">
+                <ui:VisualElement name="Top" class="affect-top" picking-mode="Ignore">
+                    <ui:VisualElement name="Cube" class="affect-card affect-cube" picking-mode="Ignore">
+                        <ui:VisualElement name="CubeHeader" class="affect-header" picking-mode="Ignore">
+                            <ui:Label name="Title" class="affect-header__title" text="PAD space" picking-mode="Ignore" />
+                            <ui:Label name="Reset" class="cube-button" text="↺" tooltip="Back to the starting distance and viewing angle." picking-mode="Position" />
+                            <ui:Label name="Farther" class="cube-button" text="−" tooltip="Move away from the cube." picking-mode="Position" />
+                            <ui:Label name="Closer" class="cube-button" text="+" tooltip="Move closer to the cube." picking-mode="Position" />
+                            <ui:Label name="P" class="cube-button cube-button--group" text="P" tooltip="Look along the pleasure axis." picking-mode="Position" />
+                            <ui:Label name="A" class="cube-button" text="A" tooltip="Look along the arousal axis." picking-mode="Position" />
+                            <ui:Label name="D" class="cube-button" text="D" tooltip="Look along the dominance axis." picking-mode="Position" />
+                        </ui:VisualElement>
+                        <ui:VisualElement name="CubePlot" class="cube-plot" tooltip="Momo's emotion in PAD space: T temperament, M mood, C current emotion. Solid trails are the past, dashed lines the prediction without further impulses. Drag to rotate, scroll or pinch to change the distance." picking-mode="Position">
+                            <ui:Label name="Values" class="cube-values" picking-mode="Ignore" />
+                            <ui:Label name="CubePlot.off" class="hint-variant" text="Momo's emotion in PAD space: T temperament, C current emotion. Drag to rotate, scroll or pinch to change the distance." picking-mode="Ignore" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement name="Side" class="affect-side" picking-mode="Ignore">
+                        <ui:VisualElement name="Switch" class="affect-card affect-switch" picking-mode="Ignore">
+                            <ui:Label name="Title" class="affect-switch__title" text="Emotional reaction" picking-mode="Ignore" />
+                            <ui:VisualElement name="Reaction" class="switch" tooltip="On: Momo's emotion reacts to impulses and fades back to her temperament. Switch Off to set her emotion by hand." picking-mode="Position">
+                                <ui:VisualElement name="Knob" class="switch__knob" picking-mode="Ignore" />
+                                <ui:Label name="Reaction.off" class="hint-variant" text="Off: Momo's emotion stays where the Current emotion sliders put it. Switching On resets mood and current emotion to the temperament." picking-mode="Ignore" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                        <ui:VisualElement name="Chart" class="affect-card affect-chart" picking-mode="Ignore">
+                            <ui:VisualElement name="ChartHeader" class="affect-header affect-header--chips" picking-mode="Ignore">
+                                <ui:Label name="Distance" class="chip" text="Distance" tooltip="How far mood and current emotion are from the temperament of their time." picking-mode="Position" />
+                                <ui:Label name="Pleasure" class="chip" text="Pleasure" tooltip="The pleasure of temperament, mood and current emotion." picking-mode="Position" />
+                                <ui:Label name="Pleasure.off" class="hint-variant" text="The pleasure of temperament and current emotion." picking-mode="Ignore" />
+                            </ui:VisualElement>
+                            <TrajectoryChart name="Plot" class="chart" tooltip="Left of the now line the past (60 s × simulation speed), right of it the prediction without further impulses, dashed." picking-mode="Position">
+                                <ui:Label name="Plot.off" class="hint-variant" text="Left of the now line the past (60 s × simulation speed)." picking-mode="Ignore" />
+                            </TrajectoryChart>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:ScrollView name="Scroll" class="affect-scroll" mode="Vertical" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden" mouse-wheel-scroll-size="20" touch-scroll-type="Clamped">
+                    <ui:VisualElement name="TimeControls" class="affect-row" picking-mode="Ignore">
+                        <ui:Label name="Reset" class="affect-button affect-button--light" text="Reset" tooltip="Mood and current emotion jump to the temperament." picking-mode="Position" />
+                        <ui:Label name="Pause" class="affect-button affect-button--light affect-button--chip" text="Pause" tooltip="Stops the engine's time: nothing fades until you resume." picking-mode="Position" />
+                        <ui:Label name="Pause.paused" class="hint-variant" text="Lets the engine's time run again." picking-mode="Ignore" />
+                        <ui:VisualElement name="Speed" class="slider-row affect-speed" tooltip="Runs the engine's time 1× to 60× faster, the face included. Starts at 1×; not saved." picking-mode="Position">
+                            <ui:Label name="Label" class="slider-row__label affect-label--speed" text="Speed" picking-mode="Ignore" />
+                            <ui:Slider name="Slider" class="slider" />
+                            <ui:Label name="Value" class="slider-row__value affect-value" text="–" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:Label name="Log" class="affect-button affect-button--light" text="Log" tooltip="Opens the log of the affect engine's events." picking-mode="Position" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="Automatic" class="affect-row affect-row--cards" picking-mode="Ignore">
+                        <ui:VisualElement name="AutomaticEmotionImpulse" class="section section--stack affect-group affect-half" tooltip="The last emotion Momo reported (report_emotion). It moves the current emotion towards it by its intensity and pulls the mood a little." picking-mode="Position">
+                            <ui:Label name="Title" class="section__title affect-group__title" text="Automatic emotion impulse" picking-mode="Ignore" />
+                            <ui:Label name="Body" class="affect-body" text="n.a." picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:VisualElement name="VoiceEmotion" class="section section--stack affect-group affect-half" tooltip="The emotion in the user's last utterance. It moves the current emotion 30 % towards it (dominance 15 %) and pulls the mood a little; ignored close to neutral." picking-mode="Position">
+                            <ui:Label name="Title" class="section__title affect-group__title" text="Voice emotion" picking-mode="Ignore" />
+                            <ui:Label name="Body" class="affect-body" text="n.a." picking-mode="Ignore" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement name="ArtificialImpulse" class="section section--stack affect-group" picking-mode="Ignore">
+                        <ui:Label name="Title" class="section__title affect-group__title" text="Artificial impulse" picking-mode="Ignore" />
+                        <ui:VisualElement name="Pleasure" class="slider-row" tooltip="Unpleasant (−1) to pleasant (1). The target of the impulse." picking-mode="Position">
+                            <ui:Label name="Label" class="slider-row__label affect-label" text="Pleasure" picking-mode="Ignore" />
+                            <ui:Slider name="Slider" class="slider" />
+                            <ui:Label name="Value" class="slider-row__value affect-value" text="–" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:VisualElement name="Arousal" class="slider-row" tooltip="Calm (−1) to activated (1). The target of the impulse." picking-mode="Position">
+                            <ui:Label name="Label" class="slider-row__label affect-label" text="Arousal" picking-mode="Ignore" />
+                            <ui:Slider name="Slider" class="slider" />
+                            <ui:Label name="Value" class="slider-row__value affect-value" text="–" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:VisualElement name="Dominance" class="slider-row" tooltip="Controlled (−1) to in control (1). The target of the impulse." picking-mode="Position">
+                            <ui:Label name="Label" class="slider-row__label affect-label" text="Dominance" picking-mode="Ignore" />
+                            <ui:Slider name="Slider" class="slider" />
+                            <ui:Label name="Value" class="slider-row__value affect-value" text="–" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:VisualElement name="ImpulseCategory" class="affect-row" picking-mode="Ignore">
+                            <ui:Label name="Label" class="slider-row__label affect-label" text="Category" picking-mode="Ignore" />
+                            <ui:VisualElement name="Dropdown" class="dropdown" tooltip="Pick an emotion category as the target. The sliders move to its typical point." picking-mode="Position">
+                                <ui:VisualElement name="Field" class="dropdown__field" picking-mode="Ignore">
+                                    <ui:VisualElement name="Sizer" class="dropdown__sizer" picking-mode="Ignore" />
+                                    <ui:Label name="Value" class="dropdown__value" text="–" picking-mode="Ignore" />
+                                </ui:VisualElement>
+                                <ui:VisualElement name="Chevron" class="dropdown__chevron" picking-mode="Ignore">
+                                    <ui:VisualElement class="chevron__stroke chevron__stroke--left" picking-mode="Ignore" />
+                                    <ui:VisualElement class="chevron__stroke chevron__stroke--right" picking-mode="Ignore" />
+                                </ui:VisualElement>
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                        <ui:VisualElement name="Intensity" class="slider-row" picking-mode="Ignore">
+                            <ui:Label name="Impulse" class="affect-button affect-button--accent affect-impulse" text="Impulse" tooltip="Fires the impulse: the current emotion moves towards the target, the mood a little." picking-mode="Position" />
+                            <ui:Label name="Label" class="slider-row__label affect-label--intensity" text="Intensity" picking-mode="Ignore" />
+                            <ui:Slider name="Slider" class="slider" tooltip="How far the impulse moves the current emotion towards the target: 0 not at all, 1 all the way." />
+                            <ui:Label name="Value" class="slider-row__value affect-value" text="–" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement name="Gesture" class="section section--stack affect-group" picking-mode="Ignore">
+                        <ui:Label name="Title" class="section__title affect-group__title" text="Head gesture" picking-mode="Ignore" />
+                        <ui:VisualElement name="Buttons" class="affect-row" picking-mode="Ignore">
+                            <ui:Label name="Nod" class="affect-button affect-button--light affect-gesture" text="Nod" tooltip="Plays a nod: the sphere dips its face twice." picking-mode="Position" />
+                            <ui:Label name="Shake" class="affect-button affect-button--light affect-gesture" text="Shake" tooltip="Plays a shake: the sphere turns left and right." picking-mode="Position" />
+                            <ui:Label name="Doubt" class="affect-button affect-button--light affect-gesture" text="Doubt" tooltip="Plays a doubt: the sphere tilts to one side and back." picking-mode="Position" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement name="Temperament" class="section section--stack affect-group" picking-mode="Ignore">
+                        <ui:Label name="Title" class="section__title" text="Temperament" picking-mode="Ignore" />
+                        <ui:VisualElement name="Pleasure" class="slider-row" tooltip="Unpleasant (−1) to pleasant (1). Mood and current emotion drift to the temperament. Saved." picking-mode="Position">
+                            <ui:Label name="Label" class="slider-row__label affect-label" text="Pleasure" picking-mode="Ignore" />
+                            <ui:Slider name="Slider" class="slider" />
+                            <ui:Label name="Value" class="slider-row__value affect-value" text="–" picking-mode="Ignore" />
+                            <ui:Label name="Pleasure.off" class="hint-variant" text="Unpleasant (−1) to pleasant (1). Sets the current emotion at once." picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:VisualElement name="Arousal" class="slider-row" tooltip="Calm (−1) to activated (1). Mood and current emotion drift to the temperament. Saved." picking-mode="Position">
+                            <ui:Label name="Label" class="slider-row__label affect-label" text="Arousal" picking-mode="Ignore" />
+                            <ui:Slider name="Slider" class="slider" />
+                            <ui:Label name="Value" class="slider-row__value affect-value" text="–" picking-mode="Ignore" />
+                            <ui:Label name="Arousal.off" class="hint-variant" text="Calm (−1) to activated (1). Sets the current emotion at once." picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:VisualElement name="Dominance" class="slider-row" tooltip="Controlled (−1) to in control (1). Mood and current emotion drift to the temperament. Saved." picking-mode="Position">
+                            <ui:Label name="Label" class="slider-row__label affect-label" text="Dominance" picking-mode="Ignore" />
+                            <ui:Slider name="Slider" class="slider" />
+                            <ui:Label name="Value" class="slider-row__value affect-value" text="–" picking-mode="Ignore" />
+                            <ui:Label name="Dominance.off" class="hint-variant" text="Controlled (−1) to in control (1). Sets the current emotion at once." picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:VisualElement name="Category" class="affect-row" picking-mode="Ignore">
+                            <ui:Label name="CategoryLabel" class="slider-row__label affect-label" text="Category" picking-mode="Ignore" />
+                            <ui:VisualElement name="TemperamentCategory" class="affect-dropdown" picking-mode="Ignore">
+                                <ui:VisualElement name="Dropdown" class="dropdown" tooltip="Pick the temperament's emotion category. The sliders move to its typical point." picking-mode="Position">
+                                    <ui:VisualElement name="Field" class="dropdown__field" picking-mode="Ignore">
+                                        <ui:VisualElement name="Sizer" class="dropdown__sizer" picking-mode="Ignore" />
+                                        <ui:Label name="Value" class="dropdown__value" text="–" picking-mode="Ignore" />
+                                    </ui:VisualElement>
+                                    <ui:VisualElement name="Chevron" class="dropdown__chevron" picking-mode="Ignore">
+                                        <ui:VisualElement class="chevron__stroke chevron__stroke--left" picking-mode="Ignore" />
+                                        <ui:VisualElement class="chevron__stroke chevron__stroke--right" picking-mode="Ignore" />
+                                    </ui:VisualElement>
+                                    <ui:Label name="Dropdown.off" class="hint-variant" text="Pick the current emotion's category. The sliders move to its typical point." picking-mode="Ignore" />
+                                </ui:VisualElement>
+                            </ui:VisualElement>
+                            <ui:VisualElement name="Spacer" class="affect-spacer" picking-mode="Ignore" />
+                            <ui:Label name="ModelLabel" class="slider-row__label" text="Model" picking-mode="Ignore" />
+                            <ui:Label name="EmotionModel" class="affect-model" text="Plutchik" tooltip="The emotion model: Plutchik's 8 categories and neutral. Russell's model is not available here." picking-mode="Position" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement name="HalfLives" class="section section--stack affect-group" picking-mode="Ignore">
+                        <ui:VisualElement name="CurrentHalfLife" class="slider-row" tooltip="The time in which the current emotion fades half the way back to the mood. Saved." picking-mode="Position">
+                            <ui:Label name="Label" class="slider-row__label affect-label--half-life" text="Current emotion half-life" picking-mode="Ignore" />
+                            <ui:Slider name="Slider" class="slider" />
+                            <ui:Label name="Value" class="slider-row__value affect-value" text="–" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:VisualElement name="MoodHalfLife" class="slider-row" tooltip="The time in which the mood fades half the way back to the temperament. Saved." picking-mode="Position">
+                            <ui:Label name="Label" class="slider-row__label affect-label--half-life" text="Mood half-life" picking-mode="Ignore" />
+                            <ui:Slider name="Slider" class="slider" />
+                            <ui:Label name="Value" class="slider-row__value affect-value" text="–" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:ScrollView>
+            </ui:VisualElement>
+            <!-- The Speaker tab (#206): who Momo thinks she talks to, the last utterance's matches, the two thresholds, the stored users and
+                 the introduction by hand. The match rows are written out: Voice recognition shows the three best (SpeakerTab.ShownMatches). -->
+            <ui:ScrollView name="Speaker" class="page" mode="Vertical" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden" mouse-wheel-scroll-size="20" touch-scroll-type="Clamped">
+            <ui:VisualElement name="TalksTo" class="section section--dropdown" picking-mode="Ignore">
+                <ui:Label name="Title" class="section__title" text="Momo thinks she talks to" picking-mode="Ignore" />
+                <ui:Label name="Value" class="talks-to" text="–" tooltip="Who Momo takes the user to be, sent to the agent with every message. An utterance of 2 s or more sets it: a sure match makes it that user, matches all below &quot;Unknown below&quot; make the voice unknown, an unsure match leaves it. An introduction sets it too." picking-mode="Position" />
+                <ui:Label name="ForceUnknown" class="button button--centered" text="Force unknown" tooltip="Momo no longer assumes who she talks to: the voice is unknown, and she starts an introduction with the next utterance. Nothing is stored or deleted; voiceprints collected so far are dropped." picking-mode="Position" />
+            </ui:VisualElement>
+            <ui:VisualElement name="Recognition" class="section section--stack" picking-mode="Ignore">
+                <ui:Label name="Title" class="section__title" text="Voice recognition" picking-mode="Ignore" />
+                <ui:Label name="Utterance" class="text--wrapped" text="n.a." tooltip="The length of the last utterance and its first words, as speech recognition heard them." picking-mode="Position" />
+                <ui:VisualElement name="Match0" class="match" tooltip="How well the last utterance matches a stored user, best first: the score, and its zone against the thresholds." picking-mode="Position">
+                    <ui:Label name="User" class="match__user" picking-mode="Ignore" />
+                    <ui:VisualElement name="Bar" class="match__bar" picking-mode="Ignore">
+                        <ui:VisualElement name="Fill" class="match__fill" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:Label name="Score" class="match__score" picking-mode="Ignore" />
+                    <ui:Label name="Zone" class="match__zone" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="Match1" class="match" tooltip="How well the last utterance matches a stored user, best first: the score, and its zone against the thresholds." picking-mode="Position">
+                    <ui:Label name="User" class="match__user" picking-mode="Ignore" />
+                    <ui:VisualElement name="Bar" class="match__bar" picking-mode="Ignore">
+                        <ui:VisualElement name="Fill" class="match__fill" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:Label name="Score" class="match__score" picking-mode="Ignore" />
+                    <ui:Label name="Zone" class="match__zone" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="Match2" class="match" tooltip="How well the last utterance matches a stored user, best first: the score, and its zone against the thresholds." picking-mode="Position">
+                    <ui:Label name="User" class="match__user" picking-mode="Ignore" />
+                    <ui:VisualElement name="Bar" class="match__bar" picking-mode="Ignore">
+                        <ui:VisualElement name="Fill" class="match__fill" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:Label name="Score" class="match__score" picking-mode="Ignore" />
+                    <ui:Label name="Zone" class="match__zone" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:Label name="Collected" text="Collected: 0 utterances, 0.0 s" tooltip="The voiceprints kept while the voice is unknown or unsure, for an introduction." picking-mode="Position" />
+            </ui:VisualElement>
+            <ui:VisualElement name="Thresholds" class="section section--stack" picking-mode="Ignore">
+                <ui:Label name="Title" class="section__title" text="Thresholds" picking-mode="Ignore" />
+                <ui:VisualElement name="SureFrom" class="slider-row" tooltip="A best match at or above this, in an utterance of 2 s or more, is surely that user: Momo talks to them, and the voiceprint is stored. Default 0.60." picking-mode="Position">
+                    <ui:Label name="Label" class="slider-row__label threshold__label" text="Sure from" picking-mode="Ignore" />
+                    <ui:Slider name="Slider" class="slider" low-value="0" high-value="1" />
+                    <ui:Label name="Value" class="slider-row__value threshold__value" text="–" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="UnknownBelow" class="slider-row" tooltip="When every match of an utterance of 2 s or more is below this, the voice is unknown and Momo starts an introduction; a guest stays a guest. Between the two thresholds a match is unsure and changes nothing. Default 0.45." picking-mode="Position">
+                    <ui:Label name="Label" class="slider-row__label threshold__label" text="Unknown below" picking-mode="Ignore" />
+                    <ui:Slider name="Slider" class="slider" low-value="0" high-value="1" />
+                    <ui:Label name="Value" class="slider-row__value threshold__value" text="–" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="Zones" class="zones" tooltip="Where a score lies: below, unsure or sure." picking-mode="Position">
+                    <ui:Label name="Below" class="zones__zone zone--below" text="below" picking-mode="Ignore" />
+                    <ui:Label name="Unsure" class="zones__zone zone--unsure" text="unsure" picking-mode="Ignore" />
+                    <ui:Label name="Sure" class="zones__zone zone--sure" text="sure" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="Scale" class="zones__scale" picking-mode="Ignore">
+                    <ui:Label text="0" picking-mode="Ignore" />
+                    <ui:Label text="0.25" picking-mode="Ignore" />
+                    <ui:Label text="0.5" picking-mode="Ignore" />
+                    <ui:Label text="0.75" picking-mode="Ignore" />
+                    <ui:Label text="1" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="Notice" class="tts-notice" tooltip="How storing a voiceprint is checked (#206)." picking-mode="Position">
+                    <ui:Label name="NoticeText" class="tts-notice__text" text="A voiceprint is stored only if it matches that user at &quot;Sure from&quot; or higher and matches no other user better. This also applies to the voiceprints collected before an introduction." picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="ResetRow" class="row row--end" picking-mode="Ignore">
+                    <ui:Label name="Reset" class="button button--centered tts-reset" text="Reset defaults" tooltip="Back to the defaults: Sure from 0.60, Unknown below 0.45." picking-mode="Position" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="Stored" class="section section--stack" picking-mode="Ignore">
+                <ui:Label name="Title" class="section__title" text="Stored users" tooltip="Everyone Momo recognizes by voice." picking-mode="Position" />
+                <ui:VisualElement name="Users" picking-mode="Ignore" />
+                <ui:Label name="Status" class="text--wrapped" tooltip="The result of the last storing or deleting, or why listing the stored users failed." picking-mode="Position" />
+            </ui:VisualElement>
+            <ui:VisualElement name="Introduce" class="section section--stack" picking-mode="Ignore">
+                <ui:Label name="Title" class="section__title" text="Introduce the voice" picking-mode="Ignore" />
+                <ui:VisualElement name="Row" class="row" picking-mode="Ignore">
+                    <ui:TextField name="Name" placeholder-text="Name..." tooltip="The name to store the unknown voice under." />
+                    <ui:Label name="Introduce" class="button button--centered" text="Introduce" tooltip="Store the voiceprints collected from the unknown voice under the typed name, with consent. A stored user's name adds them to that user." picking-mode="Position" />
+                    <ui:Label name="Discard" class="button button--centered" text="Discard" tooltip="Drop the voiceprints collected from the unknown voice. Who Momo talks to stays as it is." picking-mode="Position" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            </ui:ScrollView>
+            <ui:VisualElement name="Overlay" picking-mode="Ignore">
+            <ui:VisualElement name="ModelOptions" class="options" picking-mode="Position">
+                <ui:VisualElement name="Shadow" class="options__shadow" picking-mode="Ignore" />
+                <ui:VisualElement name="Card" class="options__card" picking-mode="Position" />
+            </ui:VisualElement>
+            <ui:VisualElement name="ThinkingOptions" class="options" picking-mode="Position">
+                <ui:VisualElement name="Shadow" class="options__shadow" picking-mode="Ignore" />
+                <ui:VisualElement name="Card" class="options__card" picking-mode="Position" />
+            </ui:VisualElement>
+            <ui:VisualElement name="SequentialOptions" class="options" picking-mode="Position">
+                <ui:VisualElement name="Shadow" class="options__shadow" picking-mode="Ignore" />
+                <ui:VisualElement name="Card" class="options__card" picking-mode="Position" />
+            </ui:VisualElement>
+            <ui:VisualElement name="SnippetsOptions" class="options" picking-mode="Position">
+                <ui:VisualElement name="Shadow" class="options__shadow" picking-mode="Ignore" />
+                <ui:VisualElement name="Card" class="options__card" picking-mode="Position" />
+            </ui:VisualElement>
+            <ui:VisualElement name="CameraOptions" class="options" picking-mode="Position">
+                <ui:VisualElement name="Shadow" class="options__shadow" picking-mode="Ignore" />
+                <ui:VisualElement name="Card" class="options__card" picking-mode="Position" />
+            </ui:VisualElement>
+            <ui:VisualElement name="MotionOptions" class="options" picking-mode="Position">
+                <ui:VisualElement name="Shadow" class="options__shadow" picking-mode="Ignore" />
+                <ui:VisualElement name="Card" class="options__card" picking-mode="Position" />
+            </ui:VisualElement>
+            <ui:VisualElement name="SttLanguageOptions" class="options" picking-mode="Position">
+                <ui:VisualElement name="Shadow" class="options__shadow" picking-mode="Ignore" />
+                <ui:VisualElement name="Card" class="options__card" picking-mode="Position" />
+            </ui:VisualElement>
+            <ui:VisualElement name="TtsModelOptions" class="options" picking-mode="Position">
+                <ui:VisualElement name="Shadow" class="options__shadow" picking-mode="Ignore" />
+                <ui:VisualElement name="Card" class="options__card" picking-mode="Position" />
+            </ui:VisualElement>
+            <ui:VisualElement name="TtsSpeakerOptions" class="options" picking-mode="Position">
+                <ui:VisualElement name="Shadow" class="options__shadow" picking-mode="Ignore" />
+                <ui:VisualElement name="Card" class="options__card" picking-mode="Position" />
+            </ui:VisualElement>
+            <ui:VisualElement name="TtsLanguageOptions" class="options" picking-mode="Position">
+                <ui:VisualElement name="Shadow" class="options__shadow" picking-mode="Ignore" />
+                <ui:VisualElement name="Card" class="options__card" picking-mode="Position" />
+            </ui:VisualElement>
+            <ui:VisualElement name="ImpulseCategoryOptions" class="options" picking-mode="Position">
+                <ui:VisualElement name="Shadow" class="options__shadow" picking-mode="Ignore" />
+                <ui:VisualElement name="Card" class="options__card" picking-mode="Position" />
+            </ui:VisualElement>
+            <ui:VisualElement name="TemperamentCategoryOptions" class="options" picking-mode="Position">
+                <ui:VisualElement name="Shadow" class="options__shadow" picking-mode="Ignore" />
+                <ui:VisualElement name="Card" class="options__card" picking-mode="Position" />
+            </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:Label name="Hint" picking-mode="Ignore" />
+    </ui:VisualElement>
+</ui:UXML>

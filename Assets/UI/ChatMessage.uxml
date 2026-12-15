@@ -1,0 +1,4 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <!-- One message of the chat window (#277): "<b>Who:</b> text", the name bold, the text wrapping under it. The code fills in the text. -->
+    <ui:Label name="Message" class="message" picking-mode="Ignore" enable-rich-text="true" text="&lt;b&gt;Momo:&lt;/b&gt; It is noon." />
+</ui:UXML>

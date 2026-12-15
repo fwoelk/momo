@@ -1,0 +1,25 @@
+{
+  "name": "de.haw-kiel.de.agent-motion",
+  "version": "1.0.0",
+  "displayName": "XR Agent Motion",
+  "description": "Autonomous and interactive motion system for XR conversational agents supporting Fixed in World, Relative to User, and Intelligent social steering modes.",
+  "unity": "6000.0",
+  "dependencies": {
+    "com.unity.xr.interaction.toolkit": "3.0.0",
+    "com.unity.inputsystem": "1.7.0",
+    "com.unity.xr.core-utils": "2.3.0",
+    "com.unity.ugui": "2.0.0"
+  },
+  "keywords": [
+    "xr",
+    "motion",
+    "agent",
+    "ai",
+    "social",
+    "interaction"
+  ],
+  "author": {
+    "name": "HAW Kiel",
+    "url": "https://www.haw-kiel.de"
+  }
+}
