@@ -7,6 +7,8 @@ authors:
   - family-names: Woelk
     given-names: Felix
     affiliation: "HAW Kiel"
+    orcid: "https://orcid.org/0000-0002-7963-2654"
+    website: "https://www.haw-kiel.de/en/faculties/faculty-of-computer-science-and-electrical-engineering/about-us/teaching/woelk-prof-dr-ing-felix-1/"
 preferred-citation:
   type: article
   title: "Momo: An Emotionally Aware XR Tutor"
