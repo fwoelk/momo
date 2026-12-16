@@ -4,6 +4,11 @@ All notable changes to XR Claw. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-16
+
+### Fixed
+- `tools/install-xr-claw-headset.sh` no longer starts the app: started while nobody wears the headset, the headset set the app's audio permission (`PLAY_AUDIO`) to `ignore` and Momo was silent. Open the app in the headset under Library > Unknown Sources.
+
 ## [0.5.0] - 2026-12-15
 
 ### Fixed
@@ -122,6 +127,7 @@ All notable changes to XR Claw. The format follows [Keep a Changelog](https://ke
 
 First release: launcher icon and app name "XR Claw" (#123), versioning from `git describe` (#122), and a downloadable Android APK for the Meta Quest 3S.
 
+[0.5.1]: https://gitlab.iue.haw-kiel.de/fwoelk/xr-claw/-/compare/v0.5.0...v0.5.1
 [0.5.0]: https://gitlab.iue.haw-kiel.de/fwoelk/xr-claw/-/compare/v0.4.0...v0.5.0
 [0.4.0]: https://gitlab.iue.haw-kiel.de/fwoelk/xr-claw/-/compare/v0.3.0...v0.4.0
 [0.3.0]: https://gitlab.iue.haw-kiel.de/fwoelk/xr-claw/-/compare/v0.2.0...v0.3.0

@@ -153,8 +153,8 @@ From now on the XR Claw Server starts when you log in, in Wi-Fi mode, and is res
   ```sh
   bash install-xr-claw-headset.sh
   ```
-* Accept **Allow USB debugging** in the headset when it asks. The script installs the app, copies the OpenClaw Server's token and the Wi-Fi address of the Mac to the headset and starts the XR Claw client.
-* Then unplug the cable and put on the headset: If installation was successful, the app should be running (if not start it via **Library → Unknown Sources → XR Claw**) and Momo should greet you after a brief wait. 
+* Accept **Allow USB debugging** in the headset when it asks. The script installs the app, copies the OpenClaw Server's token and the Wi-Fi address of the Mac to the headset. It does not start the app.
+* Then unplug the cable, put on the headset and start the app via **Library → Unknown Sources → XR Claw**. Momo should greet you after a brief wait. Start it only while wearing the headset: started on an unworn headset, Momo can be silent.
 
 ## First steps
 * Ask Momo to explain her capabilities, e.g. "What can you do?" or "What are your capabilities?". She will answer with a list of her skills and how to use them.

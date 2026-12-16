@@ -43,7 +43,8 @@ assert "the token is fetched with ssh://user@host:port" called 'ssh ssh://ubuntu
 assert "the app ID comes from the APK's name" called 'path-adb shell mkdir -p /sdcard/Android/data/de.hawkiel.xrclaw.v0_5_0/files'
 assert "the token is pushed to the app" [ "$(cat "$d/calls.push.OpenClawToken.txt" 2>/dev/null)" = "secret-token-123" ]
 assert "xrclaw.json holds the Wi-Fi address of the Mac" bash -c "grep -q '\"serviceHost\": \"192.0.2.55\"' '$d/calls.push.xrclaw.json'"
-assert "the app is started" called 'monkey -p de.hawkiel.xrclaw.v0_5_0'
+assert "the app is not started: started on an unworn headset it is muted" bash -c "! grep -qE 'monkey|am start' '$d/calls'"
+assert "... and it says to open it in the headset" [ "${out/Unknown Sources/}" != "$out" ]
 assert "the token is never printed" [ "${out/secret-token-123/}" = "$out" ]
 assert "it says to start the XR Claw Server in Wi-Fi mode" [ "${out/--wifi/}" != "$out" ]
 
@@ -84,7 +85,7 @@ assert "two APKs and no argument: it stops" [ $code != 0 ]
 fresh; : > "$d/work/XRClaw-v0.4.0.apk"; GW_USER=u GW_HOST=h run '' XRClaw-v0.4.0.apk
 assert "an APK as argument is installed" called 'install -r -g XRClaw-v0.4.0.apk'
 fresh; mv "$d/work/XRClaw-v0.5.0.apk" "$d/work/XRClaw-v0.5.0-rc1.apk"; GW_USER=u GW_HOST=h run ''
-assert "a release candidate has the ID of its release" called 'monkey -p de.hawkiel.xrclaw.v0_5_0'
+assert "a release candidate has the ID of its release" called 'shell mkdir -p /sdcard/Android/data/de.hawkiel.xrclaw.v0_5_0/files'
 fresh; mv "$d/work/XRClaw-v0.5.0.apk" "$d/work/XRClaw-dev-v0.5.0-3-gabc.apk"; GW_USER=u GW_HOST=h run '' XRClaw-dev-v0.5.0-3-gabc.apk
 assert "a dev build is refused" [ $code != 0 ]
 

@@ -4,7 +4,8 @@
 #   - takes the adb of the newest Unity Editor under /Applications/Unity/Hub/Editor, else the adb on the PATH ($ADB overrides both),
 #   - fetches the OpenClaw Server's token over SSH (target: OPENCLAW_GATEWAY_SSH, else GW_USER, GW_HOST and optional GW_PORT, else
 #     UserSettings/OpenClawGatewaySsh.txt, else it asks) and never prints it,
-#   - installs the APK, copies the token and the Mac's Wi-Fi address (serviceHost) to the app and starts it.
+#   - installs the APK, copies the token and the Mac's Wi-Fi address (serviceHost) to the app. It does not start the app: started while nobody wears the
+#     headset, the headset sets its audio permission to ignore and Momo is silent. Open it in the headset.
 # The app ID comes from the APK's name, XRClaw-vX.Y.Z[-rc1].apk. XRCLAW_SERVICE_HOST sets the address instead of the Wi-Fi one.
 # Start the XR Claw Server with ./start-xr-claw-services.sh --wifi. For the cable mode and development builds see
 # docs/agents/headset-deploy.md and tools/deploy-headset.sh.
@@ -82,10 +83,6 @@ data=/sdcard/Android/data/$app/files
 "$ADB" shell mkdir -p "$data"
 "$ADB" push "$work/OpenClawToken.txt" "$data/OpenClawToken.txt" > /dev/null
 "$ADB" push "$work/xrclaw.json" "$data/xrclaw.json" > /dev/null
-# monkey can hang, so it gets 20 s.
-"$ADB" shell monkey -p "$app" -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1 & monkey=$!
-for _ in $(seq 20); do kill -0 $monkey 2> /dev/null || break; sleep 1; done
-if kill -0 $monkey 2> /dev/null; then kill $monkey; echo "The app did not start by itself: open Library > Unknown Sources > XR Claw in the headset."; else echo "Started."; fi
 
 echo
-echo "Done. Start the XR Claw Server in Wi-Fi mode (./start-xr-claw-services.sh --wifi), unplug the cable and put on the headset: Momo greets you."
+echo "Done. Start the XR Claw Server in Wi-Fi mode (./start-xr-claw-services.sh --wifi), unplug the cable, put on the headset and open Library > Unknown Sources > XR Claw: Momo greets you."
