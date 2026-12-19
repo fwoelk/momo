@@ -35,6 +35,9 @@ public class WhisperServerSTT : MonoBehaviour, ISpeechToText
         };
 
         using var request = UnityWebRequest.Post(BaseUrl.TrimEnd('/') + "/inference", form);
+        XrClawTlsTrust.AttachCertificateHandler(request);
+        if (XrClawConfig.Current.ServiceHost != null)
+            OpenClawClient.AddToken(request);
         var clock = Stopwatch.StartNew();
         await request.SendWebRequest();
 

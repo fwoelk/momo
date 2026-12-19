@@ -1,100 +1,112 @@
-# Setup for Developers
+# Developer setup
 
-
-
-The XR Claw client is a Unity project; the XR Claw Server runs on a laptop. This page gets the project open and moving. The XR Claw Server itself is in the [operations track](../operations/README.md).
+From a fresh clone to Momo answering in the Unity Editor.
 
 ## Requirements
 
-* Everything that is needed to run the app, see [Installation](../Installation.md).
-* **Unity 6000.6.11f1** including Android Build Support.
+- XR Claw [installed](../Installation.md) on this Mac. The clone reuses its servers, the VM `openclaw` (whose agent `xrclaw-dev` serves the Editor), its token and its SSH target.
+- **Unity 6000.6.11f1** with Android Build Support.
 
-## Clone the sources and open the project
+## First run
 
-1. Clone the repository and open the folder in Unity Hub with 6000.6.11f1.
-    ```sh
-    git clone https://github.com/fwoelk/momo.git
-    cd momo
-    ```
-2. The scenes live in `Assets/Scenes`:
-   * `DesktopScene` — the desktop client; this is what the Editor opens and what the tests build on.
-   * `XRScene` — the headset client, built as the Android APK.
-3. Start the XR Claw Server with `./start-xr-claw-services.sh` and keep it running ([operations](../operations/README.md)). Set `OPENCLAW_GATEWAY_TOKEN`, or put the token in `UserSettings/OpenClawToken.txt` (not committed); the OpenClaw Server needs the scopes `operator.read` and `operator.write`.
-4. Press Play in `DesktopScene`. The `ServiceCheck` in it names whatever service is not reachable and quits Play mode; the health checks are described in [operations](../operations/README.md#health-checks).
+```sh
+git clone https://github.com/fwoelk/momo.git && cd momo
+git config core.hooksPath .githooks                  # pre-commit checks, see Testing
+
+# Reuse the installation's token and SSH target (the Editor reads UserSettings/, the clone's scripts too)
+mkdir -p UserSettings
+cp "/Library/Application Support/XRClaw/config/"{OpenClawToken.txt,OpenClawSsh.txt} UserSettings/
+ssh "ssh://$(head -1 UserSettings/OpenClawSsh.txt)" true   # the installer's key ~/.ssh/xrclaw_ed25519 logs in
+```
+
+1. Make sure the XR Claw Server runs: the menu bar icon shows it. The Editor uses the same loopback ports, so it needs no server of its own.
+2. Open the folder in Unity Hub with 6000.6.11f1.
+3. Open `Assets/Scenes/DesktopScene` and press **Play**. `ServiceCheck` names any server that does not answer and leaves Play mode ([health checks](../operations/README.md#health-checks)).
+4. Momo greets you; talk, or switch the chat window to text.
+
+> [!NOTE]
+> **Running the servers from the clone** (to change them): stop them in the menu bar first, since both use the same ports, then `./start-xr-claw-services.sh`. A clone keeps its data in `~/.xrclaw` and `~/models`, not in the installation's folders, so the first start downloads the models again.
+
+**Without an installation** (OpenClaw Server elsewhere): put the target `user@host` in `UserSettings/OpenClawSsh.txt` and the token (scopes `operator.read`, `operator.write`, and `operator.admin` for the thinking level) in `UserSettings/OpenClawToken.txt`, or use `OPENCLAW_SSH` and `OPENCLAW_GATEWAY_TOKEN`; then run `./start-xr-claw-services.sh` ([OpenClaw Server](../operations/openclaw-server.md#connecting)).
+
+## Repository layout
+
+| Path | Holds |
+| --- | --- |
+| `Assets/Scenes` | `DesktopScene` (Editor, tests) and `XRScene` (headset APK) |
+| `Assets/Prefabs` | the prefabs both scenes compose (below) |
+| `Assets/Scripts`, `Assets/UI` | the client: C#, UXML and USS |
+| `Assets/Tests` | PlayMode tests ([Testing](testing.md)) |
+| `agent/` | Momo's persona core, deployed to the OpenClaw Server |
+| `openclaw-plugin/` | the OpenClaw plugin `xrclaw`: the agent's tools and HTTP routes |
+| `openclaw-server-package/`, `dist/` | the OpenClaw Server installer and its built tarball |
+| `tools/` | the XR Claw Server's components, deploy scripts, measurements |
+| `tray/` | `XR Claw.app` and the installer window |
+| `docs/` | [documentation](../README.md) |
 
 ## Prefabs and scenes
 
-Each scene composes the shared prefabs in `Assets/Prefabs`: the conversation hub `OpenClawChat`, the `ConversationCoordinator`, and the embodiment `VisibleVirtualEmbodiment`. The scene itself holds only what differs per platform, the service endpoints (as overrides on its `OpenClawChat` instance), and the references between the prefabs. [Architecture](architecture.md) shows how the pieces fit together.
-
-How the prefabs and the XR Claw Server fit together:
+A scene holds only what differs per platform: the service URLs (overrides on its `OpenClawChat` instance) and the references between three shared prefabs, `OpenClawChat` (the conversation hub), `ConversationCoordinator` (the windows) and `VisibleVirtualEmbodiment` (Momo's face, posture and voice).
 
 ```mermaid
 flowchart LR
     subgraph Unity["Unity client"]
         subgraph Window["ConversationCoordinator prefab"]
-            GUI["ConversationCoordinator, chat window"]
+            GUI["ConversationCoordinator and windows"]
         end
         subgraph Chat["OpenClawChat prefab"]
             Client[OpenClawClient]
             STT[WhisperServerSTT]
-            Mic["MicrophoneInput, voice activity detection"]
+            Mic["MicrophoneInput with VAD"]
             Voice[VoiceAnalysisServer]
         end
-        subgraph Embodiment["VisibleVirtualEmbodiment prefab, SmileySphere"]
+        subgraph Embodiment["VisibleVirtualEmbodiment prefab"]
             Smiley[EmotionSmiley]
             Posture[EmotionPosture]
             Input[EmotionInput]
-        end
-        subgraph Speaker["VisibleVirtualEmbodiment prefab, AgentVoice under SmileySphere"]
             AgentVoice[AgentVoice]
             TTS[QwenTtsServerTTS]
         end
         Check[ServiceCheck]
     end
-    subgraph Server["XR Claw Server, ./start-xr-claw-services.sh"]
-        Whisper["whisper-server, port 8080"]
-        VoiceSrv["voice analysis server, port 8090, tools/voice_analysis"]
-        Prints[("~/.xrclaw/voiceprints.json")]
-        TTSSrv["TTS server, port 8100, tools/tts"]
-        Tunnel["SSH tunnel, port 18789"]
+    subgraph Server["XR Claw Server"]
+        Whisper["whisper-server 8080"]
+        VoiceSrv["voice analysis 8090"]
+        Prints[("voiceprints.json")]
+        TTSSrv["TTS server 8100"]
+        Tunnel["SSH tunnel 18789"]
     end
     subgraph VM["OpenClaw Server"]
         Gateway[OpenClaw]
-        Agent["agent xrclaw, demo version"]
-        AgentDev["agent xrclaw-dev, development version"]
-        Plugin["plugin xrclaw (report_user)"]
+        Agent["agent xrclaw, demo"]
+        AgentDev["agent xrclaw-dev, development"]
+        Plugin["plugin xrclaw"]
     end
     Repo["agent/ in this repo"]
 
     Mic -- utterance --> GUI
-    Mic -. "pauses while it speaks" .-> AgentVoice
-    GUI -- utterance --> STT -- "POST /inference" --> Whisper
-    GUI -- utterance --> Voice -- "POST /analysis and /users" --> VoiceSrv --- Prints
-    GUI -- message --> Client -- "WebSocket chat.send" --> Tunnel --> Gateway
+    Mic -. paused while Momo speaks .-> AgentVoice
+    GUI -- utterance --> STT --> Whisper
+    GUI -- utterance --> Voice --> VoiceSrv --- Prints
+    GUI -- message --> Client -- WebSocket --> Tunnel --> Gateway
     Gateway -- release build --> Agent
     Gateway -- dev build or Editor --> AgentDev
-    Gateway -. "the reply, what the agent does, report_user calls" .-> Tunnel -.-> Client
-    Agent -- report_user --> Plugin
-    AgentDev -- report_user --> Plugin
-    GUI -- reply --> AgentVoice --> TTS -- "POST /tts" --> TTSSrv
-    GUI -- "Affect tab" --> Input -- sets emotion --> Smiley
+    Gateway -. reply and tool calls .-> Tunnel -.-> Client
+    Agent -- report_user and other tools --> Plugin
+    AgentDev --> Plugin
+    GUI -- reply --> AgentVoice --> TTS --> TTSSrv
+    GUI -- Affect tab --> Input -- emotion --> Smiley
     Smiley -- tone --> AgentVoice
     Smiley -- emotion --> Posture
     Check -. checks .-> Server
-    Repo -- "deploy-agent.sh, release tag" --> Agent
-    Repo -- "deploy-agent.sh, working tree" --> AgentDev
-    Repo -- deploy-agent.sh --> Plugin
+    Repo -- deploy-agent.sh, release tag --> Agent
+    Repo -- deploy-agent.sh, working tree --> AgentDev
 ```
 
+## Headset builds
 
-## Build and deploy the headset app
+`tools/deploy-headset.sh` builds `XRScene` as an APK, installs it on the connected Quest, sets up cable mode and pushes the token; `--wifi <xr-claw-server-ip>` deploys for Wi-Fi mode. For fast iteration, patch from the open Editor (**XR Claw > Patch headset APK (fast dev)**). Full runbook: [headset deploy](../agents/headset-deploy.md); passthrough, microphone and Wi-Fi problems: [headset debugging](../agents/headset-debugging.md).
 
-`tools/deploy-headset.sh` builds `XRScene` as an Android APK, installs it on the connected headset, sets up cable mode and pushes the token. The full runbook — cable and Wi-Fi mode, fast iteration with patch builds, logcat — is [docs/agents/headset-deploy.md](../agents/headset-deploy.md); passthrough requirements and debugging on the headset are in [docs/agents/headset-debugging.md](../agents/headset-debugging.md).
+## Before you change things
 
-## House rules
-
-* [CODING_STANDARDS.md](../../CODING_STANDARDS.md) is what a change is reviewed against.
-* Use the terms in [GLOSSARY.md](../../GLOSSARY.md); a new domain concept gets its entry in the same change.
-* Decisions are recorded as [ADRs](../adr/README.md).
-* [Testing](testing.md) covers the PlayMode tests and the pre-commit checks.
-* [AGENTS.md](../../AGENTS.md) has the instructions for AI agents working in this repo.
+Next: the [development loop](../../CONTRIBUTING.md#development-loop) and what [review](../../CONTRIBUTING.md#review) checks.

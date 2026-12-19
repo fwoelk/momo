@@ -53,6 +53,7 @@ public class VoiceAnalysisServer : MonoBehaviour, IVoiceAnalysis
             timeout = 10,   // the chat waits for the result
         };
         OpenClawClient.AddToken(request);
+        XrClawTlsTrust.AttachCertificateHandler(request);
         await request.SendWebRequest();
 
         if (request.result != UnityWebRequest.Result.Success)
@@ -73,6 +74,7 @@ public class VoiceAnalysisServer : MonoBehaviour, IVoiceAnalysis
         using var request = UnityWebRequest.Post(BaseUrl.TrimEnd('/') + "/users/" + Uri.EscapeDataString(user), body, "application/json");
         request.timeout = 10;
         OpenClawClient.AddToken(request);
+        XrClawTlsTrust.AttachCertificateHandler(request);
         await request.SendWebRequest();
 
         if (request.result != UnityWebRequest.Result.Success)
@@ -86,6 +88,7 @@ public class VoiceAnalysisServer : MonoBehaviour, IVoiceAnalysis
         using var request = UnityWebRequest.Get(BaseUrl.TrimEnd('/') + "/users");
         request.timeout = 10;
         OpenClawClient.AddToken(request);
+        XrClawTlsTrust.AttachCertificateHandler(request);
         await request.SendWebRequest();
 
         if (request.result != UnityWebRequest.Result.Success)
@@ -103,6 +106,7 @@ public class VoiceAnalysisServer : MonoBehaviour, IVoiceAnalysis
         request.downloadHandler = new DownloadHandlerBuffer();
         request.timeout = 20;   // the voice analysis server deletes the user memory over SSH first
         OpenClawClient.AddToken(request);
+        XrClawTlsTrust.AttachCertificateHandler(request);
         await request.SendWebRequest();
 
         if (request.result != UnityWebRequest.Result.Success)
@@ -116,6 +120,7 @@ public class VoiceAnalysisServer : MonoBehaviour, IVoiceAnalysis
         using var request = UnityWebRequest.Post(BaseUrl.TrimEnd('/') + "/log", JsonUtility.ToJson(record), "application/json");
         request.timeout = 10;
         OpenClawClient.AddToken(request);
+        XrClawTlsTrust.AttachCertificateHandler(request);
         await request.SendWebRequest();
 
         if (request.result != UnityWebRequest.Result.Success)
@@ -129,6 +134,7 @@ public class VoiceAnalysisServer : MonoBehaviour, IVoiceAnalysis
         using var request = UnityWebRequest.Post(BaseUrl.TrimEnd('/') + "/log", body, "application/json");
         request.timeout = 10;
         OpenClawClient.AddToken(request);
+        XrClawTlsTrust.AttachCertificateHandler(request);
         await request.SendWebRequest();
 
         if (request.result != UnityWebRequest.Result.Success)

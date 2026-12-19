@@ -56,6 +56,49 @@ public class MicrophoneInputTests
         public void Dispose() => Object.DestroyImmediate(Go);
     }
 
+    // The pause of the VAD tab (#373)
+
+    [Test]
+    public void APauseSetWhileListening_AppliesToTheUtteranceInProgress()
+    {
+        var before = XrClawConfig.Current;
+        XrClawConfig.Current = new XrClawConfig();
+        XrClawConfig.Current.Pause.Set(3);
+        var h = new Harness(enable: false);
+        try
+        {
+            AudioClip clip = null;
+            h.Input.StartCapture = (dev, loop, sec, rate) => clip = AudioClip.Create("FakeMic", sec * rate, 1, rate, false);
+            var utterances = 0;
+            h.Input.UtteranceDetected += (_, _) => utterances++;
+            h.Go.SetActive(true);
+
+            // Half a second at a time into the looping clip of 1 s.
+            void Hear(float level)
+            {
+                clip.SetData(Enumerable.Repeat(level, 8000).ToArray(), h.Position);
+                h.Position = (h.Position + 8000) % 16000;
+                h.Advance(0.5f);
+            }
+
+            Hear(0.001f);
+            Hear(0.3f);
+            Hear(0.001f);
+            Hear(0.001f);
+            Assert.That(utterances, Is.Zero, "1 s of silence, the pause is 3 s");
+
+            XrClawConfig.Current.Pause.Set(0.5f);
+            Hear(0.001f);
+
+            Assert.That(utterances, Is.EqualTo(1));
+        }
+        finally
+        {
+            h.Dispose();
+            XrClawConfig.Current = before;
+        }
+    }
+
     // Microphone reset (#237)
 
     [Test]

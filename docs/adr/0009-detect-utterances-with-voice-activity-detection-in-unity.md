@@ -20,7 +20,7 @@ Measured with `whisper-server` 1.9.5 and large-v3-turbo-q5_0 on the M2 Max: for 
 ## Decision
 **The microphone is always open, and voice activity detection in Unity cuts its signal into utterances.** There is no wake word and no button.
 
-**Detection is by loudness.** The application tracks the level of the background noise; what is clearly above it counts as speech. A pause of about 1 s ends the utterance. An utterance shorter than about 0.3 s is dropped, and one longer than 30 s is cut and sent.
+**Detection is by loudness.** The application tracks the level of the background noise; what is clearly above it counts as speech. A pause of about 1 s ends the utterance. (Amended 2026-12-17, #373: the user sets the pause in the VAD tab, 0.25 s to 3 s, 1 s by default.) An utterance shorter than about 0.3 s is dropped, and one longer than 30 s is cut and sent.
 
 **`whisper-server` runs with `--vad` as a second filter.** Loudness decides where to cut; the server decides whether the piece contains speech. An utterance without a transcript is not sent to the agent.
 

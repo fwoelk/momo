@@ -24,6 +24,21 @@ for src in *.tikz.tex; do
 TEX
     (cd "$tmp" && latex -interaction=nonstopmode -halt-on-error "$name.tex" >/dev/null && dvisvgm --zoom=$zoom --no-fonts --exact-bbox -o "$name.svg" "$name.dvi" 2>/dev/null)
     # a white background, so the black lines stay readable in dark mode
-    perl -0pe 's{(<svg[^>]*>)}{$1<rect width="100%" height="100%" fill="white"/>}' "$tmp/$name.svg" > "../$name.svg"
+    # with a white background over the whole viewBox (dvisvgm --exact-bbox does not start it at 0 0), 3 pt larger on every side, so
+    # the outer lines are not cut off
+    python3 -I - "$tmp/$name.svg" "../$name.svg" <<'PY'
+import re, sys
+svg = open(sys.argv[1]).read()
+head = re.search(r"<svg[^>]*>", svg).group(0)
+x, y, w, h = map(float, re.search(r"viewBox='([^']+)'", head).group(1).split())
+pad = 3
+box = f"{x - pad:.6f} {y - pad:.6f} {w + 2 * pad:.6f} {h + 2 * pad:.6f}"
+new = re.sub(r"viewBox='[^']+'", f"viewBox='{box}'", head)
+for attr, size in (("width", w), ("height", h)):
+    new = re.sub(attr + r"='([\d.]+)pt'", lambda v: f"{attr}='{float(v.group(1)) * (size + 2 * pad) / size:.6f}pt'", new)
+x0, y0, w0, h0 = box.split()
+rect = f'<rect x="{x0}" y="{y0}" width="{w0}" height="{h0}" fill="white"/>'
+open(sys.argv[2], "w").write(svg.replace(head, new + rect, 1))
+PY
 done
 rm -rf "$tmp"

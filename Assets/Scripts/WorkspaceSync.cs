@@ -230,6 +230,8 @@ public sealed class WorkspaceSync : IWorkspaceCueSource, IDisposable
             }
         }
         items.Clear();
+        if (http is IDisposable disposableHttp)
+            disposableHttp.Dispose();
     }
 
     static WorkspaceItem DefaultSpawn(WorkspaceManifestEntry entry, string content)

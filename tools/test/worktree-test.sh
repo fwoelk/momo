@@ -45,7 +45,7 @@ chmod +x "$scratch/bin/graphify"
 # The untracked settings of the gateway come along: the token and the SSH target (#324, ADR 0030).
 mkdir "$scratch/UserSettings"
 echo "tok" > "$scratch/UserSettings/OpenClawToken.txt"
-echo "me@gateway.test" > "$scratch/UserSettings/OpenClawGatewaySsh.txt"
+echo "me@gateway.test" > "$scratch/UserSettings/OpenClawSsh.txt"
 
 # A Library with a build cache for Android and for the Editor.
 mkdir -p "$scratch/Library/Bee/Android" "$scratch/Library/Bee/artifacts"
@@ -60,7 +60,7 @@ assert "the Android build cache is not cloned" [ ! -e "$target/Library/Bee/Andro
 assert "the knowledge graph is built in the new worktree" [ "$(cat "$scratch/graphify-call")" = "update . in $(cd "$target" && pwd -P)" ]
 
 assert "the gateway token is copied" [ "$(cat "$target/UserSettings/OpenClawToken.txt")" = "tok" ]
-assert "the gateway SSH target is copied" [ "$(cat "$target/UserSettings/OpenClawGatewaySsh.txt")" = "me@gateway.test" ]
+assert "the OpenClaw Server's SSH target is copied" [ "$(cat "$target/UserSettings/OpenClawSsh.txt")" = "me@gateway.test" ]
 
 echo "$pass passed, $fail failed"
 [ $fail = 0 ]

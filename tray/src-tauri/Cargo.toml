@@ -1,0 +1,18 @@
+[package]
+name = "xr-claw-tray"
+version = "0.5.0"
+description = "XR Claw Tray: menu bar app for the XR Claw Server and the OpenClaw Server"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
+tauri-plugin-single-instance = "2"
+serde = { version = "1", features = ["derive"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true

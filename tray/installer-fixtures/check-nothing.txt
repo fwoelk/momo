@@ -1,0 +1,18 @@
+XR Claw Installer v1.2.3
+@@ step 1 start System check
+
+== System check
+@@ step 1 part macOS version
+@@ step 1 result ok macOS 15.2 on Apple silicon
+@@ step 1 part An administrator account
+@@ step 1 result ok admin is an administrator
+@@ step 1 part Homebrew
+@@ step 1 result ok Homebrew
+@@ step 1 part Free disk space
+@@ step 1 result ok 102 GB of disk space free
+@@ step 1 part Internet connection
+@@ step 1 result ok Internet connection
+@@ step 1 part Existing installation and VM
+@@ step 1 result ok No XR Claw installation and no VM openclaw
+@@ step 1 done
+@@ existing nothing

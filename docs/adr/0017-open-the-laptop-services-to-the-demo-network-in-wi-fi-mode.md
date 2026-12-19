@@ -1,6 +1,6 @@
 # ADR 0017: Open the XR Claw Server to the demo network in Wi-Fi mode, protected by the OpenClaw Server token
 
-* Status: Accepted, amended 2026-11-09: the voice server is now the voice analysis server (#158); amended 2026-11-25: the Headset Browser's WebView needs the cleartext allowance too (#251)
+* Status: Accepted, amended 2026-11-09: the voice server is now the voice analysis server (#158); amended 2026-11-25: the Headset Browser's WebView needs the cleartext allowance too (#251); plaintext Wi-Fi transport, `0.0.0.0` backend binds, open `whisper-server`, and global cleartext HTTP superseded 2026-12-15 by [ADR 0032](0032-encrypt-wi-fi-mode-with-caddy-https-and-a-local-ca.md) (#339)
 * Date: 2026-11-02
 
 ## Context

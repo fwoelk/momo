@@ -4,6 +4,8 @@
 /[Oo]bj/
 /[Bb]uild/
 /[Bb]uilds/
+# The XR Claw Installer (#410): too large for git, unlike the packages in dist/
+/dist/*.dmg
 /[Ll]ogs/
 /[Uu]ser[Ss]ettings/
 /[Mm]emoryCaptures/

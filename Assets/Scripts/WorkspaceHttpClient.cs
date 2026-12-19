@@ -132,12 +132,15 @@ public interface IWorkspaceHttpClient
 /// <summary>
 /// Unity <see cref="UnityWebRequest"/> implementation of <see cref="IWorkspaceHttpClient"/> (#219, ADR 0021).
 /// </summary>
-public sealed class WorkspaceHttpClient : IWorkspaceHttpClient
+public sealed class WorkspaceHttpClient : IWorkspaceHttpClient, IDisposable
 {
     const int TimeoutSeconds = 15;
 
     readonly Func<string> baseUrl;
     readonly Func<string> tokenProvider;
+    readonly object webBridgeLock = new object();
+    WorkspaceWebLoopbackBridge webBridge;
+    bool disposed;
 
     /// <summary>Creates an HTTP client targeting the gateway workspace routes.</summary>
     /// <param name="baseUrl">Gateway HTTP base URL (e.g. <c>http://127.0.0.1:18789</c>), read on each request.</param>
@@ -174,6 +177,7 @@ public sealed class WorkspaceHttpClient : IWorkspaceHttpClient
         using var request = UnityWebRequest.Get(url);
         request.timeout = TimeoutSeconds;
         AttachToken(request);
+        XrClawTlsTrust.AttachCertificateHandler(request);
         await SendAsync(request);
 
         if (request.result != UnityWebRequest.Result.Success)
@@ -200,7 +204,10 @@ public sealed class WorkspaceHttpClient : IWorkspaceHttpClient
         using var request = UnityWebRequest.Get(url);
         request.timeout = TimeoutSeconds;
         if (sendGatewayToken)
+        {
             AttachToken(request);
+            XrClawTlsTrust.AttachCertificateHandler(request);
+        }
         await SendAsync(request);
 
         if (request.result != UnityWebRequest.Result.Success)
@@ -219,6 +226,7 @@ public sealed class WorkspaceHttpClient : IWorkspaceHttpClient
         request.downloadHandler = new DownloadHandlerBuffer();
         request.timeout = TimeoutSeconds;
         AttachToken(request);
+        XrClawTlsTrust.AttachCertificateHandler(request);
         await SendAsync(request);
 
         if (request.result != UnityWebRequest.Result.Success)
@@ -235,6 +243,7 @@ public sealed class WorkspaceHttpClient : IWorkspaceHttpClient
             timeout = TimeoutSeconds,
         };
         AttachToken(request);
+        XrClawTlsTrust.AttachCertificateHandler(request);
         await SendAsync(request);
 
         if (request.result != UnityWebRequest.Result.Success)
@@ -254,6 +263,7 @@ public sealed class WorkspaceHttpClient : IWorkspaceHttpClient
             request.SetRequestHeader("Content-Type", "application/json");
             request.timeout = TimeoutSeconds;
             AttachToken(request);
+            XrClawTlsTrust.AttachCertificateHandler(request);
             await SendAsync(request);
 
             if (request.responseCode == 409)
@@ -296,7 +306,33 @@ public sealed class WorkspaceHttpClient : IWorkspaceHttpClient
     }
 
     /// <inheritdoc/>
-    public string GetWebUrl(WorkspaceManifestEntry entry) => WebsiteItemContent.ResolveUrl(baseUrl(), entry.Source, entry.WebKey, entry.WebVersion);
+    public string GetWebUrl(WorkspaceManifestEntry entry) =>
+        entry == null
+            ? null
+            : WebsiteItemContent.ResolveUrl(baseUrl(), entry.Source, entry.WebKey, entry.WebVersion, () => GetOrStartWebBridge()?.LoopbackBaseUrl);
+
+    WorkspaceWebLoopbackBridge GetOrStartWebBridge()
+    {
+        lock (webBridgeLock)
+        {
+            if (disposed)
+                return null;
+            return webBridge ??= new WorkspaceWebLoopbackBridge(baseUrl);
+        }
+    }
+
+    /// <summary>Stops the in-app loopback bridge if one was started for Wi-Fi workspace HTML items.</summary>
+    public void Dispose()
+    {
+        WorkspaceWebLoopbackBridge toDispose;
+        lock (webBridgeLock)
+        {
+            disposed = true;
+            toDispose = webBridge;
+            webBridge = null;
+        }
+        toDispose?.Dispose();
+    }
 
     /// <inheritdoc/>
     public async Task PostScrollStateAsync(string toolCallId, WorkspaceScrollState state)
@@ -313,6 +349,7 @@ public sealed class WorkspaceHttpClient : IWorkspaceHttpClient
         request.SetRequestHeader("Content-Type", "application/json");
         request.timeout = TimeoutSeconds;
         AttachToken(request);
+        XrClawTlsTrust.AttachCertificateHandler(request);
         await SendAsync(request);
 
         if (request.result != UnityWebRequest.Result.Success && request.responseCode != 404)

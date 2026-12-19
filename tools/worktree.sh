@@ -29,7 +29,7 @@ if [ -d "$repo/Library" ]; then
     # XR_SESSION_STATE_READY (#204, #275), so the first headset build of a worktree starts cold.
     rm -rf "$target/Library/Bee/Android"
 fi
-for f in OpenClawToken.txt OpenClawGatewaySsh.txt; do
+for f in OpenClawToken.txt OpenClawSsh.txt; do
     if [ -f "$repo/UserSettings/$f" ]; then
         mkdir -p "$target/UserSettings"
         cp "$repo/UserSettings/$f" "$target/UserSettings/"

@@ -109,6 +109,7 @@ public class QwenTtsServerTTS : MonoBehaviour, ITextToSpeech
             uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(body)) { contentType = "application/json" },
         };
         OpenClawClient.AddToken(request);
+        XrClawTlsTrust.AttachCertificateHandler(request);
         var handler = new PcmHandler(request, stream, clock);
         request.downloadHandler = handler;
         stream.Cancelled += request.Abort;

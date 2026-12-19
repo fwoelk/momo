@@ -290,7 +290,7 @@ class HealthCheckTest(unittest.TestCase):
 
 
 class GatewaySshTargetTest(unittest.TestCase):
-    """The gateway's SSH target as tools/openclaw-server-ssh.sh reads it: user@host or user@host:port (#324)."""
+    """The OpenClaw Server's SSH target as tools/openclaw-server-ssh.sh reads it: user@host or user@host:port (#324)."""
     def test_user_and_host(self):
         self.assertEqual(gateway_ssh("me@host-a"), ("me@host-a", "me"))
 
@@ -353,6 +353,84 @@ class DeleteUserInBothAgentWorkspacesTest(UsersServerTestCase):
         self.assertEqual(status, 502)
         self.assertIn("xrclaw-dev/memory/users/Anna.md': Permission denied", body["error"])
         self.assertEqual(self.stored(), ["Anna", "jane"])
+
+
+class MachineWidePathsTest(unittest.TestCase):
+    """Machine-wide env overrides for ECAPA cache, config dir, and data dir (#437)."""
+
+    def test_voiceprinter_honors_ecapa_cache_env(self):
+        import types
+        from unittest.mock import MagicMock, patch
+        import voice_analysis_server as vas
+
+        mock_classifier = MagicMock()
+        mock_speaker = types.ModuleType("speechbrain.inference.speaker")
+        mock_speaker.EncoderClassifier = mock_classifier
+        fake_modules = {
+            "speechbrain": types.ModuleType("speechbrain"),
+            "speechbrain.inference": types.ModuleType("speechbrain.inference"),
+            "speechbrain.inference.speaker": mock_speaker,
+        }
+        with patch.dict(sys.modules, fake_modules), patch.dict(os.environ, {"XRCLAW_ECAPA_CACHE": "/shared/cache/xrclaw-ecapa"}, clear=False):
+            vas.Voiceprinter()
+            mock_classifier.from_hparams.assert_called_once_with(
+                vas.SPEAKER_MODEL,
+                run_opts={"device": "cpu"},
+                savedir="/shared/cache/xrclaw-ecapa",
+            )
+
+        mock_classifier.from_hparams.reset_mock()
+        env = {k: v for k, v in os.environ.items() if k != "XRCLAW_ECAPA_CACHE"}
+        with patch.dict(sys.modules, fake_modules), patch.dict(os.environ, env, clear=True):
+            vas.Voiceprinter()
+            mock_classifier.from_hparams.assert_called_once_with(
+                vas.SPEAKER_MODEL,
+                run_opts={"device": "cpu"},
+                savedir=os.path.expanduser("~/.cache/xrclaw-ecapa"),
+            )
+
+    def test_load_token_and_ssh_target_honor_config_dir(self):
+        from unittest.mock import patch
+        import voice_analysis_server as vas
+
+        with tempfile.TemporaryDirectory() as tmp:
+            with open(os.path.join(tmp, "OpenClawToken.txt"), "w") as f:
+                f.write("shared-token-437\n")
+            with open(os.path.join(tmp, "OpenClawSsh.txt"), "w") as f:
+                f.write("ubuntu@192.0.2.88\n")
+            env = {k: v for k, v in os.environ.items() if k not in ("OPENCLAW_GATEWAY_TOKEN", "OPENCLAW_SSH")}
+            env["XRCLAW_CONFIG_DIR"] = tmp
+            with patch.dict(os.environ, env, clear=True):
+                self.assertEqual(vas.load_token(), "shared-token-437")
+                self.assertEqual(vas.load_ssh_target(), "ubuntu@192.0.2.88")
+
+    def test_data_dir_sets_default_voiceprints_and_utterance_log(self):
+        from unittest.mock import patch
+        import voice_analysis_server as vas
+
+        with patch.dict(os.environ, {"XRCLAW_DATA_DIR": "/shared/data"}, clear=False):
+            args = vas.parse_args([])
+            self.assertEqual(args.voiceprints, "/shared/data/voiceprints.json")
+            self.assertEqual(args.utterance_log, "/shared/data/utterances.jsonl")
+
+        env = {k: v for k, v in os.environ.items() if k != "XRCLAW_DATA_DIR"}
+        with patch.dict(os.environ, env, clear=True):
+            args = vas.parse_args([])
+            self.assertEqual(args.voiceprints, os.path.expanduser("~/.xrclaw/voiceprints.json"))
+            self.assertEqual(args.utterance_log, os.path.expanduser("~/.xrclaw/utterances.jsonl"))
+
+
+class BindTest(unittest.TestCase):
+    def test_binding_looks_up_no_name(self):
+        # macOS takes that lookup for use of the local network and asks every new account to allow "Python" (#458).
+        from unittest.mock import patch
+        import voice_analysis_server
+
+        with patch("socket.getfqdn") as getfqdn:
+            server = voice_analysis_server.Server(("127.0.0.1", 0), None)
+            server.server_close()
+        getfqdn.assert_not_called()
+        self.assertEqual(server.server_name, "127.0.0.1")
 
 
 if __name__ == "__main__":

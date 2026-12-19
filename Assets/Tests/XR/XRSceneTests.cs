@@ -2,6 +2,7 @@ using System.Collections;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -24,6 +25,17 @@ public class XRSceneTests
     static void TurnOffTheOpening(Scene scene, LoadSceneMode mode) =>
         typeof(ConversationCoordinator).GetField("openAtStart", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
             .SetValue(Object.FindAnyObjectByType<ConversationCoordinator>(), false);
+
+    XRSimulatedController right, left;
+
+    // Also after a failed assert: the controllers must not reach the next test.
+    [TearDown]
+    public void RemoveTheControllers()
+    {
+        if (right != null) InputSystem.RemoveDevice(right);
+        if (left != null) InputSystem.RemoveDevice(left);
+        right = left = null;
+    }
 
     [UnitySetUp]
     public IEnumerator LoadXRScene()
@@ -217,6 +229,33 @@ public class XRSceneTests
         // XRClaw runs in passthrough mixed reality without teleport locomotion (#240); an active Teleport Interactor draws a permanent curved red ray.
         foreach (var ray in Object.FindObjectsByType<UnityEngine.XR.Interaction.Toolkit.Interactors.XRRayInteractor>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
             Assert.That(ray.gameObject.name, Does.Not.Contain("Teleport").IgnoreCase, ray.gameObject.name);
+    }
+
+    // The rig stands in the real room: a stick that turns or moves it takes Momo out of view (#366).
+    [UnityTest]
+    public IEnumerator TheThumbsticks_NeitherTurnNorMoveTheUser()
+    {
+        right = InputSystem.AddDevice<XRSimulatedController>();
+        left = InputSystem.AddDevice<XRSimulatedController>();
+        InputSystem.SetDeviceUsage(right, UnityEngine.InputSystem.CommonUsages.RightHand);
+        InputSystem.SetDeviceUsage(left, UnityEngine.InputSystem.CommonUsages.LeftHand);
+        yield return null;
+        var camera = Camera.main.transform;
+        var position = camera.position;
+        var forward = camera.forward;
+
+        foreach (var stick in new[] { Vector2.down, Vector2.right, Vector2.up })
+        {
+            InputSystem.QueueDeltaStateEvent(right.primary2DAxis, stick);
+            InputSystem.QueueDeltaStateEvent(left.primary2DAxis, stick);
+            yield return new WaitForSeconds(0.5f);
+            InputSystem.QueueDeltaStateEvent(right.primary2DAxis, Vector2.zero);
+            InputSystem.QueueDeltaStateEvent(left.primary2DAxis, Vector2.zero);
+            yield return new WaitForSeconds(0.5f);
+
+            Assert.That(Vector3.Angle(camera.forward, forward), Is.LessThan(1f), $"turned by {stick}");
+            Assert.That(Vector3.Distance(camera.position, position), Is.LessThan(0.01f), $"moved by {stick}");
+        }
     }
 
     [Test]

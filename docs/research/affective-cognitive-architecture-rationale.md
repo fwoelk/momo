@@ -24,14 +24,14 @@ sequenceDiagram
 
     Note over Aff: Continuous 60Hz decay: E -> M (T1/2 = 20s), M -> B (T1/2 = 10m)
     Mic-->>Pipe: User VoiceEmotion U (pleasure, arousal, dominance)
-    Pipe->>Aff: Loop 2 (System 1): 0.3x low-road vocal resonance (if ||U|| >= 0.25)
+    Pipe->>Aff: Loop 2 (System 1) 0.3x low-road vocal resonance (if ||U|| at least 0.25)
     Aff->>Emb: Immediate subtle facial and postural resonance while thinking
     Pipe->>LLM: cue (voice_emotion + agent_mood) + transcript
     Note over LLM: Loop 3 (System 2): Weighs transcript + voice_emotion + agent_mood
-    LLM-->>Pipe: 1. Signal tool: report_emotion(category, intensity)
-    Pipe->>Aff: Translate via IEmotionTranslation -> update E and pull M (alpha = 0.15)
+    LLM-->>Pipe: 1. Signal tool report_emotion(category, intensity)
+    Pipe->>Aff: Translate via IEmotionTranslation, update E and pull M (alpha 0.15)
     Aff->>Emb: TransitionTo(E) updates smiley.Destination
-    LLM-->>Pipe: 2. Streamed spoken reply (#24 verbal empathy when intensity >= 0.5)
+    LLM-->>Pipe: 2. Streamed spoken reply (#24 verbal empathy when intensity at least 0.5)
     Pipe->>Emb: AgentVoice.TakeEmotion() reads smiley.Destination
     Note over Emb: Face, Posture, TTS Voice & Words express the same emotion
 ```

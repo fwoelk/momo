@@ -64,4 +64,43 @@ public class WebsiteItemContentTests
         Assert.That(b.WebKey, Is.Null);
         Assert.That(b.WebVersion, Is.Null);
     }
+
+    [Test]
+    public void HttpsGateway_WithLoopbackBridge_RoutesWorkspaceHtmlThroughBridge()
+    {
+        var url = WebsiteItemContent.ResolveUrl(
+            "https://192.168.1.20:18443/openclaw",
+            "pages/plan 1.html",
+            "0123abcd",
+            "1700000000000",
+            "http://127.0.0.1:54321");
+
+        Assert.That(url, Is.EqualTo("http://127.0.0.1:54321/xrclaw/workspace/web/0123abcd/plan%201.html?v=1700000000000"));
+    }
+
+    [Test]
+    public void HttpsGateway_WithLoopbackBridge_ExternalHttpsUrlBypassesBridge()
+    {
+        var url = WebsiteItemContent.ResolveUrl(
+            "https://192.168.1.20:18443/openclaw",
+            "https://example.com/fahrplan?x=1",
+            null,
+            null,
+            "http://127.0.0.1:54321");
+
+        Assert.That(url, Is.EqualTo("https://example.com/fahrplan?x=1"));
+    }
+
+    [Test]
+    public void CableHttpGateway_WithLoopbackBridge_BypassesBridge()
+    {
+        var url = WebsiteItemContent.ResolveUrl(
+            Gateway,
+            "plan.html",
+            "k",
+            "42",
+            "http://127.0.0.1:54321");
+
+        Assert.That(url, Is.EqualTo("http://127.0.0.1:18789/xrclaw/workspace/web/k/plan.html?v=42"));
+    }
 }

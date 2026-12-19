@@ -2,7 +2,10 @@
     <Style src="ServiceRecoveryWindow.uss" />
     <ui:VisualElement name="Panel" picking-mode="Ignore">
         <ui:VisualElement name="Surface" picking-mode="Ignore">
-            <ui:Label name="Message" picking-mode="Ignore" />
+            <ui:Label name="Title" text="Momo can&apos;t reach everything she needs" picking-mode="Ignore" />
+            <ui:VisualElement name="Services" picking-mode="Ignore" />
+            <ui:Label name="Start" picking-mode="Ignore" />
+            <ui:Label name="Footer" picking-mode="Ignore" />
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

@@ -18,7 +18,7 @@ Architectural Decision Records (ADRs) for XR Claw. One decision per file, number
 * [ADR 0014: Pass cues in a cue line and signals as OpenClaw Server tool calls read over the WebSocket](0014-pass-cues-in-a-cue-line-and-signals-as-gateway-tool-calls.md) (chat over HTTP superseded by ADR 0015)
 * [ADR 0015: Send the chat over the OpenClaw Server WebSocket](0015-send-the-chat-over-the-gateway-websocket.md)
 * [ADR 0016: Let the agent decide how to react to overlapping input](0016-let-the-agent-decide-how-to-react-to-overlapping-input.md)
-* [ADR 0017: Open the XR Claw Server to the demo network in Wi-Fi mode](0017-open-the-laptop-services-to-the-demo-network-in-wi-fi-mode.md)
+* [ADR 0017: Open the XR Claw Server to the demo network in Wi-Fi mode](0017-open-the-laptop-services-to-the-demo-network-in-wi-fi-mode.md) (plaintext transport and open whisper-server superseded by ADR 0032)
 * [ADR 0018: Tables shared by the client and the tools live in JSON files](0018-tables-shared-by-the-client-and-the-tools-live-in-json-files.md)
 * [ADR 0020: Render all text with TextMeshPro SDF at render scale 1.5](0020-render-all-text-with-textmeshpro-sdf-at-render-scale-1.5.md) (superseded by ADR 0024)
 * [ADR 0021: Communicate the shared workspace through the OpenClaw plugin and cues](0021-communicate-shared-workspace-through-gateway-plugin-and-cues.md)
@@ -31,5 +31,11 @@ Architectural Decision Records (ADRs) for XR Claw. One decision per file, number
 * [ADR 0028: Teach languages in lessons through an agent skill, a lesson signal and a lesson cue](0028-teach-languages-in-lessons-through-an-agent-skill.md)
 * [ADR 0029: License the code under Apache-2.0 and the content under CC BY 4.0](0029-license-the-code-apache-2-and-the-content-cc-by-4.md)
 * [ADR 0030: Hand the OpenClaw Server to other sites as an install script and a config template](0030-hand-the-gateway-to-other-sites-as-install-script-and-config-template.md)
+* [ADR 0031: Start everything at login through one switch, the Login Item of XR Claw.app](0031-one-autostart-switch-the-login-item-of-xr-claw-app.md)
+* [ADR 0032: Encrypt Wi-Fi mode with Caddy HTTPS, a local CA, and a Headset Browser loopback bridge](0032-encrypt-wi-fi-mode-with-caddy-https-and-a-local-ca.md)
+* [ADR 0033: Ship the XR Claw Installer as an unsigned DMG, not as a signed package](0033-ship-an-unsigned-dmg-rather-than-a-signed-package.md)
+* [ADR 0034: Install XR Claw machine-wide for all macOS accounts](0034-install-xr-claw-machine-wide-for-all-macos-accounts.md)
+* [ADR 0035: Install from an installer window in the DMG, not from a Terminal script on the app's first launch](0035-install-from-an-installer-window-not-a-terminal-script.md)
+* [ADR 0036: Check for updates against the GitHub releases, not the GitLab releases](0036-check-for-updates-against-github-releases.md)
 
 To record a new decision, copy [template.md](template.md) to `NNNN-short-title.md` with the next number, and add it to the list above.

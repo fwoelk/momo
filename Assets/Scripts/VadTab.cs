@@ -6,18 +6,21 @@ using UnityEngine.UIElements;
 
 /// <summary>
 /// The VAD tab of the <see cref="SettingsWindow"/> (#196): what <see cref="UtteranceDetector"/> does, from the
-/// <see cref="VadHistory"/> of an <see cref="IUtteranceSource"/>, and controls to reset the microphone (#237). In four cards:
+/// <see cref="VadHistory"/> of an <see cref="IUtteranceSource"/>, controls to reset the microphone (#237), and the silence that ends an
+/// utterance (#373). In five cards:
 /// <list type="bullet">
 /// <item>A level meter, −80…0 dBFS, with the current level (red while it counts as speech) and a tick and label for the
 /// maximum, mean and median of the background noise detection window, the background noise level and the speech threshold;
 /// next to it a <see cref="VadTimeline"/> of the last 30 s. The title says how much of the window is filled, and a line below
 /// says when the timeline is paused (muted, text mode, no microphone).</item>
-/// <item>The numbers: the speech threshold, "at minimum" when it is the fixed minimum; the background noise level; how many
-/// frames of the window are digital silence.</item>
-/// <item>The microphone controls (#237): an Automatic reopen toggle for the stuck-cursor watchdog
-/// and two manual reset buttons (Reopen, Reset audio sys), in one row.</item>
 /// <item>The last <see cref="VadHistory.KeptUtterances"/> utterances, the most recent on top: a button that plays the audio as it was sent to speech
 /// recognition, the number, the start of the transcript or [empty], and the time, length, how it ended and the level.</item>
+/// <item>A slider for <see cref="PauseSettings.Seconds"/>, its value and a button back to the default. A change applies at once,
+/// and is saved when the slider is let go.</item>
+/// <item>The microphone controls (#237): an Automatic reopen toggle for the stuck-cursor watchdog
+/// and two manual reset buttons (Reopen, Reset audio sys), in one row.</item>
+/// <item>The numbers: the speech threshold, "at minimum" when it is the fixed minimum; the background noise level; how many
+/// frames of the window are digital silence.</item>
 /// </list>
 /// It draws only while it is shown: <see cref="Refresh"/> is called for the open tab only.
 /// It is drawn in the panel of the settings window (#280): its page "Vad" is in <c>SettingsWindow.uxml</c>, the five rows written out
@@ -59,6 +62,7 @@ public class VadTab
     public static string[] ElementPaths => new[]
         {
             "Timeline/Title", "Timeline/State", MeterPath, MeterPath + "/Fill", MeterPath + "/Unit", TimelinePath, "Numbers/Body",
+            "Pause/Head/Title", "Pause/Head/Value", "Pause/Head/Reset", "Pause/SliderRow/Slider",
             "Microphone/Controls/AutoReopen", "Microphone/Controls/Reopen", "Microphone/Controls/ResetAudio",
         }
         .Concat(TickNames.SelectMany(t => new[] { MeterPath + "/Tick" + t, MeterPath + "/Label" + t }))
@@ -91,6 +95,8 @@ public class VadTab
     readonly Func<bool> voiceMode;
     readonly Action stopAgentVoice;
     readonly AudioSource player;
+    readonly PauseSettings pause;
+    readonly Action save;
     bool playing, mutedBeforePlaying;
     float playingUntil;   // Time.realtimeSinceStartup
 
@@ -98,6 +104,8 @@ public class VadTab
     Label timelineTitle, state, numbers, unit;
     VadTimeline timeline;
     VisualElement meterFill, autoReopen;
+    Label pauseValue;
+    Slider pauseSlider;
     (VisualElement tick, Label label)[] ticks;   // by MeterTick
     UtteranceRow[] rows;
 
@@ -123,9 +131,13 @@ public class VadTab
     /// <summary>
     /// Builds the tab into the page "Vad" of <paramref name="view"/>, and the player of the utterances into its GameObject.
     /// <paramref name="stopAgentVoice"/>, if given, stops active agent speech before an audio subsystem reset (#237).
+    /// <paramref name="pause"/> is what the slider sets, and <paramref name="save"/> keeps it.
     /// </summary>
-    public VadTab(SettingsWindowView view, IUtteranceSource utterances, Func<bool> voiceMode, Action stopAgentVoice = null)
+    public VadTab(SettingsWindowView view, IUtteranceSource utterances, Func<bool> voiceMode, Action stopAgentVoice = null,
+        PauseSettings pause = null, Action save = null)
     {
+        this.pause = pause ?? new PauseSettings();
+        this.save = save;
         this.view = view;
         this.utterances = utterances;
         this.voiceMode = voiceMode;
@@ -151,6 +163,23 @@ public class VadTab
         meterFill = SettingsWindowView.FindIn(meter, "Fill");
         unit = (Label)SettingsWindowView.FindIn(meter, "Unit");
         ticks = TickNames.Select(t => (SettingsWindowView.FindIn(meter, "Tick" + t), (Label)SettingsWindowView.FindIn(meter, "Label" + t))).ToArray();
+        pauseValue = (Label)Find("Pause/Head/Value");
+        pauseSlider = (Slider)Find("Pause/SliderRow/Slider");
+        pauseSlider.lowValue = PauseSettings.Min;
+        pauseSlider.highValue = PauseSettings.Max;
+        pauseSlider.RegisterValueChangedCallback(change =>
+        {
+            pause.Set(change.newValue);
+            ShowPause();
+        });
+        // Saved when the slider's drag area gives up the pointer: the release itself does not reach the slider.
+        pauseSlider.RegisterCallback<PointerCaptureOutEvent>(_ => save?.Invoke());
+        SettingsWindowView.OnClick(Find("Pause/Head/Reset"), () =>
+        {
+            pause.Reset();
+            ShowPause();
+            save?.Invoke();
+        });
         autoReopen = Find("Microphone/Controls/AutoReopen");
         SettingsWindowView.OnClick(autoReopen, () =>
         {
@@ -190,6 +219,14 @@ public class VadTab
         ShowMeter(history, stats);
         ShowMicrophone();
         ShowRows(history);
+        ShowPause();
+    }
+
+    void ShowPause()
+    {
+        pauseSlider.SetValueWithoutNotify(pause.Seconds);
+        pauseValue.text = Format(pause.Seconds, "0.00") + " s";
+        SettingsWindowView.EnableWhileUsable(pauseSlider);
     }
 
     void ShowMicrophone() => autoReopen.EnableInClassList(CheckedClass, utterances.AutoReopen);

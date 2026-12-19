@@ -150,7 +150,7 @@ The bar between the status window and the handle. At rest it is only a short whi
 _Avoid_: Header, window bar, minimize bar
 
 **Settings window**:
-The window on the agent's left, opposite the chat window, with four tabs: Settings, to choose how the agent works and manage the stored users, TTS, to configure speech output, VAD, to watch the voice activity detection (#196) and reset the microphone (#237), and Affect, to watch, trace and steer Momo's temperament, mood and current emotion (#252, #255). The user opens it on purpose.
+The window on the agent's left, opposite the chat window, with four tabs: Settings, to choose how the agent works and manage the stored users, TTS, to configure speech output, VAD, to watch the voice activity detection (#196), set the pause that ends an utterance (#373) and reset the microphone (#237), and Affect, to watch, trace and steer Momo's temperament, mood and current emotion (#252, #255). The user opens it on purpose.
 _Avoid_: Wing, settings panel, side panel, menu
 
 **Status window**:
@@ -278,7 +278,7 @@ What XR Claw shows to examine how it works rather than to use it, such as how lo
 _Avoid_: Debug panel, debug info
 
 **Settings file**:
-The file `xrclaw.json` on the headset (in the Editor `UserSettings/xrclaw.json`) that holds developer startup settings (log level, microphone recording, laptop address, and environment) alongside persisted text-to-speech choices saved from the Settings window's TTS tab and the speaker recognition thresholds of its Speaker tab.
+The file `xrclaw.json` on the headset (in the Editor `UserSettings/xrclaw.json`) that holds developer startup settings (log level, microphone recording, laptop address, and environment) alongside persisted text-to-speech choices saved from the Settings window's TTS tab the speaker recognition thresholds of its Speaker tab, and the pause that ends an utterance of its VAD tab.
 _Avoid_: Config, preferences
 
 **User memory**:
@@ -400,12 +400,50 @@ XR Claw's backend: speech-to-text, the voice analysis server, TTS and, when a bu
 _Avoid_: Local server, laptop services, services (alone), laptop tools, backend (alone)
 
 **OpenClaw Server**:
-The machine that runs OpenClaw with Momo's agents, and OpenClaw itself on it: a server or a virtual machine with Ubuntu. The XR Claw client reaches it through the XR Claw Server's SSH tunnel. OpenClaw calls its program the gateway; that word stays in OpenClaw's own names (`openclaw gateway`, the `openclaw-gateway` service, `gateway.auth.token`, `OPENCLAW_GATEWAY_TOKEN`) and in XR Claw's settings that follow them (`OPENCLAW_GATEWAY_SSH`, `UserSettings/OpenClawGatewaySsh.txt`).
-_Avoid_: Gateway, gateway host, host, Ubuntu host, virtual cloud server, cloud server, VM (for the role)
+The umbrella for everything that runs OpenClaw with Momo's agents: the Gateway and, when it is local, the VM it runs in. The XR Claw client reaches it through the XR Claw Server's SSH tunnel. A server of its own has a Gateway and no VM.
+_Avoid_: Gateway host, host, Ubuntu host, virtual cloud server, cloud server
+
+**Gateway**:
+OpenClaw's program on the OpenClaw Server (`openclaw gateway`, the `openclaw-gateway` service) that hosts Momo's agents and takes the chat. The word also stays in OpenClaw's own names (`gateway.auth.token`, `OPENCLAW_GATEWAY_TOKEN`) and in XR Claw's settings that follow them (`OPENCLAW_SSH`, `UserSettings/OpenClawSsh.txt`).
+_Avoid_: OpenClaw Server (when only the program is meant), gateway plugin
+
+**VM**:
+The virtual machine with Ubuntu (a local Multipass VM) that runs the Gateway when the OpenClaw Server is local. Not every OpenClaw Server has one.
+_Avoid_: OpenClaw Server (when only the machine is meant), virtual cloud server
+
+**XR Claw Tray**:
+The small desktop app (`XR Claw.app`) in the menu bar or system tray that shows the state of the XR Claw Server, the Gateway and the VM, and starts, stops and restarts them. While the headset is plugged in, it switches the XR Claw Server and the XR Claw client between cable mode and Wi-Fi mode together, and in cable mode it keeps the cable's connection working. It shows from its launch (at login or by hand) until the user quits it, and is greyed out while the user has paused all services. Its About submenu also offers Uninstall and a check for a newer release, which leads to an Update. It runs the existing scripts and owns no service logic of its own. Where the XR Claw client could be meant, do not call it just "XR Claw".
+_Avoid_: Launcher, dashboard, manager, tray icon (for the app)
+
+**Paused**:
+The state in which the user has stopped the XR Claw Server, the Gateway and the VM together from the XR Claw Tray. The tray stays, greyed out, and only offers Resume all. A pause ends at the next login or launch of the tray, which starts everything. Quitting the tray stops them too, but also closes the tray.
+_Avoid_: Stopped (for the whole), suspended, disabled
 
 **OpenClaw plugin**:
 XR Claw's extension inside OpenClaw on the OpenClaw Server that gives the agent its XR Claw tools, serves workspace files to the headset, and holds the workspace manifest (`openclaw-plugin/`).
 _Avoid_: Gateway plugin, server plugin, backend, bridge
+
+**XR Claw Installer**:
+What a user downloads to set up XR Claw on their Mac: a DMG with `Install XR Claw.app`, a window that lists every step and runs them when the user starts it. It installs the XR Claw Tray, the XR Claw Server and a local OpenClaw Server, and optionally the XR Claw client on the headset; on an existing installation it offers Update or Re-install.
+_Avoid_: XR Claw Server package (for the whole download), installer package, setup script
+
+**Existing installation**:
+What an earlier run of the XR Claw Installer left on the Mac, with its version. The XR Claw Installer offers one action for all of it, chosen by comparing versions: Update for an older one, Re-install for the same; a newer one has to be uninstalled first (no downgrade), as has one of the earlier layout per account, with its own uninstaller. An external OpenClaw Server is not part of it.
+_Avoid_: Old install, previous setup
+
+**Update**:
+Replacing an older existing installation with this version while keeping the user's data: voiceprints, configuration, and the OpenClaw Server's state. The VM stays and OpenClaw in it is updated in place, after a VM snapshot.
+_Avoid_: Upgrade
+
+**Re-install**:
+An update to the same version, to repair an existing installation.
+
+**Uninstall**:
+Removing XR Claw from the Mac, from the XR Claw Tray's menu: the app and program files always, and whichever of the user's data and the VM the user chooses.
+_Avoid_: Remove (alone), wipe
+
+**VM snapshot**:
+A multipass snapshot of the VM taken before an update and restored if the update fails. Only the latest is kept.
 
 **OpenClaw Server package**:
 What another site installs to run XR Claw on an OpenClaw Server of its own: OpenClaw with the OpenClaw plugin and the persona core, set up as one unit (`dist/xr-claw-openclaw-server-<version>.tar.gz`).

@@ -1,0 +1,50 @@
+XR Claw Installer v1.2.3
+
+@@ step 3 start Install prerequisites
+
+== Install prerequisites
+@@ step 3 done
+@@ step 4 start Install XR Claw
+
+== Install XR Claw
+@@ step 4 part Copy XR Claw to Applications
+@@ step 4 part Shared folders in /Library/Application Support/XRClaw
+@@ step 4 part Autostart for every account
+XR Claw v1.2.3 is in /Library/Application Support/XRClaw/server.
+@@ step 4 done
+@@ step 5 start Create OpenClaw VM
+
+== Create OpenClaw VM
+@@ step 5 part Create the VM
+@@ step 5 part Update Ubuntu in the VM
+@@ step 5 part SSH access from this account
+@@ step 5 done
+@@ step 6 start Install OpenClaw in the VM
+
+== Install OpenClaw in the VM
+A warning about an untested system is expected here.
+@@ step 6 done
+@@ step 7 start Download speech models
+
+== Download speech models
+@@ step 7 done
+@@ step 8 start Start the XR Claw Server
+
+== Start the XR Claw Server
+The first start downloads more models: the check can take many minutes.
+@@ step 8 done
+
+XR Claw v1.2.3 is set up. Both servers answer, and the XR Claw Server runs in the background.
+@@ step 9 start Install on the headset
+
+== Install on the headset
+== adb
+/opt/homebrew/bin/adb
+== APK
+XRClaw-v1.2.3.apk (de.hawkiel.xrclaw.v1_2_3)
+== Headset
+Waiting for the headset. To skip this step, type s and press Return.
+Connect the headset to this Mac with a USB-C cable and switch it on.
+@@ step 9 waiting Connect the headset to this Mac with a USB-C cable and switch it on.
+Skipped. Later, in this folder: bash install-xr-claw-headset.sh --wait
+@@ step 9 skipped

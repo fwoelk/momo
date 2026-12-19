@@ -1,0 +1,8 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="ServiceRecoveryWindow.uss" />
+    <ui:VisualElement name="Service" class="service" picking-mode="Ignore">
+        <ui:Label name="Name" class="service__name" picking-mode="Ignore" enable-rich-text="false" />
+        <ui:Label name="Url" class="service__url" picking-mode="Ignore" enable-rich-text="false" />
+        <ui:Label name="Hint" picking-mode="Ignore" enable-rich-text="false" />
+    </ui:VisualElement>
+</ui:UXML>

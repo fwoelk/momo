@@ -1,80 +1,72 @@
 # XR Claw
 
-**An emotionally aware AI tutor, Momo, in your VR headset.**
+**Momo, an emotionally aware AI tutor, in your mixed-reality headset.**
 
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
-[![Release](https://img.shields.io/badge/release-v0.5.dev-orange.svg)](CHANGELOG.md)
+[![Release](https://img.shields.io/badge/release-v0.6.dev-orange.svg)](CHANGELOG.md)
 [![Unity 6000.6](https://img.shields.io/badge/Unity-6000.6.11f1-black.svg?logo=unity)](https://unity.com/releases/editor/archive)
 [![Platform: Meta Quest 3S](https://img.shields.io/badge/platform-Meta%20Quest%203S-lightgrey.svg)](docs/users/getting-started.md)
 
-![Momo greeting in the desktop scene](docs/img/momo.png)
-
 [![Momo introduces itself to a new user (animated, click for the video with sound)](docs/img/momo-introduction.gif)](docs/img/momo-introduction.mp4)
 
-XR Claw is a Unity app for the Meta Quest that brings an [OpenClaw](https://github.com/openclaw/openclaw) agent into mixed reality.
-
-**Needs:** a Mac, Unity 6000.6.11f1, an OpenClaw Server (Ubuntu) and an LLM endpoint; a Meta Quest 3S for the headset app.
+XR Claw brings an [OpenClaw](https://github.com/openclaw/openclaw) agent into the room. You talk; Momo hears how you feel, answers with a matching voice and face, and opens notes, code, pictures or web pages beside you.
 
 ## Features
 
-- **Voice conversation** with local speech-to-text (whisper.cpp) and emotional text-to-speech (Qwen3-TTS)
-- **Emotion awareness**: recognizes emotion in speech and answers with matching facial expressions and head gestures
-- **Speaker recognition**: tells users apart by voice and remembers them
-- **Language lessons**: Momo teaches through an agent skill, from level B1 up
-- **Shared workspace**: Momo opens notes, code, images, videos, audio, web pages and 3D models next to the conversation
-- **Eyes in the room**: Momo can look through the headset's camera when asked
-- **Headset or desktop**: runs on the Quest or in the Unity Editor, by voice or by text
+- **Voice conversation**: hands-free, no push-to-talk; local speech-to-text (whisper.cpp), emotional speech (Qwen3-TTS).
+- **Emotion**: reads emotion in your voice; face, posture, head gestures and voice follow one affect engine.
+- **Speaker recognition**: tells people apart by voice and, with their consent, remembers them.
+- **Language lessons**: from level B1 up.
+- **Shared workspace**: notes, code, images, video, audio, web pages and 3D models around the conversation.
+- **Eyes in the room**: looks through the headset's camera when you ask.
+- **Headset or desktop**: the Meta Quest app, or the Unity Editor by voice or text.
 
+## Quick start
 
+You need a Mac with Apple silicon (16 GB RAM, 25 GB free disk), [Homebrew](https://brew.sh), and an LLM endpoint with tool calling (OpenAI-compatible, Anthropic or Ollama).
 
-## Documentation
+1. Download `XRClaw-<version>.dmg` from the [latest release](https://github.com/fwoelk/momo/releases/latest) and open **Install XR Claw**. macOS blocks it once because we have no Apple developer account: choose **Done**, then **System Settings → Privacy & Security → Open Anyway**, and enter your password.
+2. Enter your LLM endpoint, tick the headset, choose **Install**.
+3. Put on the Quest, open **Library → Unknown Sources → XR Claw**, and ask *"What can you do?"*
 
-| I want to… | Go to |
-| --- | --- |
-| install XR Claw from a release (OpenClaw Server, XR Claw Server, headset) | [docs/Installation.md](docs/Installation.md) |
-| wear the headset and talk to Momo | [docs/users/getting-started.md](docs/users/getting-started.md) |
-| run the XR Claw Server for a demo | [docs/operations/README.md](docs/operations/README.md) |
-| work on the Unity project | [docs/developers/setup.md](docs/developers/setup.md) |
-| understand how it is built | [docs/developers/architecture.md](docs/developers/architecture.md) |
-| read the decisions behind it | [docs/adr/README.md](docs/adr/README.md) |
-| look up a term | [GLOSSARY.md](GLOSSARY.md) |
-
-The full index is [docs/README.md](docs/README.md).
+Updates, uninstalling and more: [Installation](docs/Installation.md).
 
 ## How it works
 
-![Deployment of Momo](docs/developers/img/deployment.svg)
+![Deployment: the headset, the XR Claw Server on a Mac, the OpenClaw Server and the LLM](docs/developers/img/deployment.svg)
 
-For every utterance, the headset sends the user's audio over Wi-Fi to the XR Claw Server and gets back text, emotion and who spoke. It sends that to the OpenClaw Server over a WebSocket through an SSH tunnel; the OpenClaw Server asks the LLM. The reply is spoken by the TTS service. Details: [docs/developers/architecture.md](docs/developers/architecture.md).
+| Part | Runs on | Does |
+| --- | --- | --- |
+| **XR Claw client** (`Assets/`) | Quest, or the Unity Editor | microphone, Momo's face and voice, windows, workspace items |
+| **XR Claw Server** (`start-xr-claw-services.sh`) | Mac | speech-to-text, voice analysis (emotion, voiceprints), text-to-speech, SSH tunnel |
+| **OpenClaw Server** (`openclaw-server-package/`) | VM on the Mac, or an Ubuntu host | the agent, its persona (`agent/`) and plugin (`openclaw-plugin/`) |
+| **LLM** | your provider | the agent's model |
 
-### Components
+One utterance, step by step: [Architecture](docs/developers/architecture.md).
 
-- **Unity XR client** (this project): headset app, desktop scene, Momo's face and the windows ([setup](docs/developers/setup.md))
-- **OpenClaw Server**: the agent, the `xrclaw` plugin and Momo's persona ([OpenClaw Server](docs/operations/openclaw-server.md))
-- **Speech-to-text**: local whisper.cpp with voice activity detection ([speech-to-text](docs/operations/speech-to-text.md))
-- **Voice analysis**: speech emotion and voiceprints ([voice analysis](docs/operations/voice-analysis.md))
-- **Text-to-speech**: local Qwen3-TTS, steered by emotion ([text-to-speech](docs/operations/text-to-speech.md))
+## Documentation
 
-### Repository layout
-
-| Path | What lives there |
+| I want to… | Read |
 | --- | --- |
-| `Assets/` | the Unity client, its tests (`Assets/Tests`) and the shared prefabs (`Assets/Prefabs`) |
-| `agent/` | Momo's persona core (`SOUL.md`, `IDENTITY.md`, `AGENTS.md`), deployed to the OpenClaw Server |
-| `openclaw-plugin/` | the OpenClaw plugin `xrclaw` with the `report_user` signal and shared workspace tools and HTTP routes |
-| `tools/` | XR Claw Server components, deploy scripts, evaluation and measurement scripts |
-| `dist/` | the OpenClaw Server package, `xr-claw-openclaw-server-<version>.tar.gz`, ready to copy to an OpenClaw Server |
-| `docs/` | [the documentation](docs/README.md): users, developers, operations, agents, ADRs, research |
+| install or update XR Claw | [Installation](docs/Installation.md) |
+| talk to Momo | [Users](docs/users/README.md), starting with [Getting started](docs/users/getting-started.md) |
+| run and troubleshoot the servers | [Operations](docs/operations/README.md) |
+| change the code | [Developers](docs/developers/README.md) |
+| know why it is built this way | [Architecture decisions](docs/adr/README.md), [Glossary](GLOSSARY.md) |
+
+Every page: [docs/README.md](docs/README.md).
 
 ## Contributing
 
-XR Claw is a research prototype from HAW Kiel, developed on the HAW Kiel GitLab; this GitHub repository is a one-way mirror of `main`. Issues and pull requests are welcome: a maintainer applies them by hand. See [CONTRIBUTING.md](CONTRIBUTING.md), [CODING_STANDARDS.md](CODING_STANDARDS.md), [docs/developers/testing.md](docs/developers/testing.md) and the [Code of Conduct](CODE_OF_CONDUCT.md). Security issues: [SECURITY.md](SECURITY.md). Releases: [CHANGELOG.md](CHANGELOG.md).
+XR Claw is a research prototype of HAW Kiel, developed on the HAW Kiel GitLab; this GitHub repository is a one-way mirror of `main`. Issues and pull requests are welcome here: a maintainer carries accepted ones over. See [CONTRIBUTING.md](CONTRIBUTING.md); security issues: [SECURITY.md](SECURITY.md).
 
 ## Licence
 
-The code is under the [Apache License 2.0](LICENSE). The persona text, waiting snippets and Smiley faces are under [CC BY 4.0](LICENSE-CONTENT.md). Third-party material keeps its own terms: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The voice analysis server downloads audeering's emotion model, licensed CC BY-NC-SA 4.0: as shipped, that service is for non-commercial use only (ADR 0003).
+Code: [Apache 2.0](LICENSE). Persona text, waiting snippets and Smiley faces: [CC BY 4.0](LICENSE-CONTENT.md). Third-party material: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+> [!IMPORTANT]
+> The voice analysis server downloads audeering's emotion model (CC BY-NC-SA 4.0). As shipped, that service is for **non-commercial use only** ([ADR 0003](docs/adr/0003-use-audeering-model-and-openclaw-agent-for-emotion-extraction.md)).
 
 ## Citation
 
-The paper *Momo: An Emotionally Aware XR Tutor* (F. Woelk, L. Putzar, S. Schmidt, S. Lukosch, IEEE AIVR 2027) is in preparation: cite it and this software as given in [CITATION.cff](CITATION.cff) (GitHub shows it under "Cite this repository"). Once the paper is out, its DOI and a BibTeX entry go here.
-
+*Momo: An Emotionally Aware XR Tutor* (F. Woelk, L. Putzar, S. Schmidt, S. Lukosch, [IARIA AIVR 2027](https://www.iaria.org/conferences2027/CfPAIVR27.html), Barcelona, in preparation). Cite the paper and this software as in [CITATION.cff](CITATION.cff) (GitHub: "Cite this repository"). The DOI and BibTeX follow on publication.

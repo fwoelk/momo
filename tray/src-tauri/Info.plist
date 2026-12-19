@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>NSAppleEventsUsageDescription</key>
+    <string>XR Claw opens Terminal for the steps that ask for your password.</string>
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>XR Claw connects to the OpenClaw Server in its virtual machine, and to the headset in Wi-Fi mode.</string>
+</dict>
+</plist>

@@ -1,5 +1,11 @@
-/* The window of ServiceRecovery (#103, #284): the message which services are missing, on the surface of the other windows. Pixels are the
-   canvas pixels of the uGUI window it replaces (400 x 260); the text 12 from the edges. */
-#Panel { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
-#Surface { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: rgb(217, 220, 228); border-radius: 24px; }
-#Message { position: absolute; left: 12px; top: 12px; right: 12px; bottom: 12px; margin: 0; padding: 0; font-size: 16px; color: rgb(29, 28, 34); white-space: normal; -unity-text-align: upper-left; }
+/* The window of ServiceRecovery (#103, #284, #408): which services are missing, one block each, on the surface of the other windows.
+   400 canvas pixels wide, as high as its content; the text as small as the status window's. */
+#Panel { position: absolute; left: 0; top: 0; right: 0; }
+#Surface { padding: 12px; background-color: rgb(217, 220, 228); border-radius: 24px; font-size: 13px; color: rgb(29, 28, 34); }
+Label { margin: 0; padding: 0; white-space: normal; -unity-text-align: upper-left; }
+#Title { margin: 0 4px 8px 4px; -unity-font-style: bold; }
+.service { margin-bottom: 8px; padding: 8px 10px; background-color: rgb(236, 238, 245); border-radius: 10px; }
+.service__name { -unity-font-style: bold; }
+.service__url { margin-bottom: 2px; color: rgba(29, 28, 34, 0.55); }
+#Start { margin: 0 4px 8px 4px; }
+#Footer { margin: 0 4px; color: rgba(29, 28, 34, 0.55); }

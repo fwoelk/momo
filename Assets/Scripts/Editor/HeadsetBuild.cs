@@ -146,8 +146,9 @@ public static class HeadsetBuild
     }
 
     /// <summary>
-    /// Minimum API 32, IL2CPP, ARM64, Vulkan. Cleartext HTTP is always allowed: the services are plain http/ws, and
-    /// Android exempts only loopback (cable mode, #80), not the laptop's address in <c>xrclaw.json</c> (#116).
+    /// Minimum API 32, IL2CPP, ARM64, Vulkan. Cleartext HTTP is disallowed (<see cref="InsecureHttpOption.NotAllowed"/>):
+    /// Wi-Fi mode uses HTTPS/WSS (#339, #402) and Headset Browser workspace pages route through the in-app loopback bridge
+    /// (#404), while cable mode stays on <c>127.0.0.1</c> which Android permits without cleartext permissions.
     /// Development builds pass <see cref="Il2CppCodeGeneration.OptimizeSize"/> to reduce clang compilation time (#129).
     /// </summary>
     public static void ApplyAndroidSettings(Il2CppCodeGeneration il2CppGen, string packageId)
@@ -159,7 +160,7 @@ public static class HeadsetBuild
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
         PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
         PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { GraphicsDeviceType.Vulkan });
-        PlayerSettings.insecureHttpOption = InsecureHttpOption.AlwaysAllowed;
+        PlayerSettings.insecureHttpOption = InsecureHttpOption.NotAllowed;
         // Passthrough needs HDR off on the URP asset of the Android quality level (#77).
         var urp = new SerializedObject(AssetDatabase.LoadAssetAtPath<ScriptableObject>(MobileUrpAssetPath));
         var hdrProp = urp.FindProperty("m_SupportsHDR");

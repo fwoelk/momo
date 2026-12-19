@@ -8,23 +8,29 @@
 #   --host  the XR Claw Server address the headset should reach; default: the address of the laptop's Wi-Fi interface.
 #
 # Checks in order; the first two stop the script when they fail: 1. exactly one headset on adb (several: ANDROID_SERIAL),
-# 2. headset (wlan0) and laptop in the same IPv4 subnet, 3. ping headset -> laptop, 4. ports 8080, 8090, 8100 and 18789
-# on the XR Claw Server from the headset (all run). Exit code 1 if any check failed.
-# The OpenClaw Server check sends the token the headset holds (pushed by tools/deploy-headset.sh); the token does not leave the
-# headset. Environment: ADB (path of adb). See docs/agents/headset-debugging.md, "Checking the Wi-Fi".
+# 2. headset (wlan0) and laptop in the same IPv4 subnet, 3. ping headset -> laptop, 4. local CA certificate on the laptop
+# and xrclaw-ca.crt on the headset, 5. TCP reachability from the headset to <host>:<XRCLAW_HTTPS_PORT> (default 18443),
+# and 6. HTTPS + TLS trust (--cacert) + Bearer auth on all four Caddy prefixes (/openclaw/v1/models, /whisper/, /voice/, /tts/).
+# Exit code 1 if any check failed. Environment: ADB, XRCLAW_HTTPS_PORT (default 18443), XRCLAW_TLS_DIR (default ~/.xrclaw/tls),
+# XRCLAW_CA_FILE. See docs/agents/headset-debugging.md, "Checking the Wi-Fi".
 set -uo pipefail
 
 repo=$(cd "$(dirname "$0")/.." && pwd)
+_explicit_tls_dir=${XRCLAW_TLS_DIR:-}
+if [ -f "$(dirname "$0")/xrclaw-paths.sh" ]; then
+    XRCLAW_APP_ROOT="$repo" . "$(dirname "$0")/xrclaw-paths.sh"
+fi
 . "$(dirname "$0")/unity-env.sh"
-ports=(8080 8090 8100 18789)   # whisper, voice analysis server, TTS, gateway tunnel
-gateway_port=18789
+https_port=${XRCLAW_HTTPS_PORT:-18443}
+tls_dir=$(xrclaw_resolve_tls_dir "$_explicit_tls_dir")
+ca_file=${XRCLAW_CA_FILE:-$tls_dir/caddy/pki/authorities/local/root.crt}
 host=
 
 while [ $# -gt 0 ]; do
     case $1 in
         --host) host=${2:?--host needs an IPv4 address}; shift
                 [[ $host =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]] || { echo "--host needs an IPv4 address, got: $host" >&2; exit 2; } ;;
-        -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,/^set -/{/^set -/!p;}' "$0"; exit 0 ;;
         *) echo "unknown option: $1" >&2; exit 2 ;;
     esac
     shift
@@ -97,28 +103,81 @@ timeout_hint() {
 if adb shell ping -c 2 -W 2 "$host" >/dev/null 2>&1; then ok "ping: headset reaches $host"
 else bad "ping: no answer from $host (timeout, or the Mac drops ping)"; pingfailed=1; fi
 
-# 4. ports. A raw request from the headset (toybox nc closes at once when stdin ends, hence the sleep; the gateway answers
-# only HTTP/1.1 with a Host header). The gateway gets the token from the headset's own file.
-tokenfile=/sdcard/Android/data/$package/files/OpenClawToken.txt
-for port in "${ports[@]}"; do
-    path=/; send=0
-    [ "$port" != $gateway_port ] || { path=/v1/models; send=1; }
-    reply=$(adb shell "t=; [ $send = 1 ] && t=\$(cat '$tokenfile' 2>/dev/null); (printf 'GET $path HTTP/1.1\r\nHost: $host\r\nConnection: close\r\n'; [ -n \"\$t\" ] && printf 'Authorization: Bearer %s\r\n' \"\$t\"; printf '\r\n'; sleep 2) | nc -w 4 $host $port 2>&1 | head -n 1" | tr -d '\r')
-    status=$(sed -n 's|^HTTP/[0-9.]* \([0-9]*\).*|\1|p' <<<"$reply")
-    if grep -qi 'refused' <<<"$reply"; then
-        bad ":$port Connection refused: the service is still bound to 127.0.0.1 (start it with --wifi, #115), or the Mac firewall blocks it"
-    elif [ -z "$reply" ]; then
-        bad ":$port no answer (timeout)"; timeouts=1
-    elif [ -z "$status" ]; then
-        bad ":$port unexpected reply: $reply"
-    elif [ "$port" = $gateway_port ] && [ "$status" = 401 ]; then
-        bad ":$port OpenClaw Server answers 401: no valid token on the headset (tools/deploy-headset.sh pushes it)"
-    elif [ "$port" = $gateway_port ] && [ "$status" != 200 ]; then
-        bad ":$port OpenClaw Server answers $status to GET /v1/models, expected 200"
-    else
-        ok ":$port answers $status"; answered=1
+# 4. local CA on laptop and xrclaw-ca.crt on headset
+data=/sdcard/Android/data/$package/files
+tokenfile=$data/OpenClawToken.txt
+headset_ca=$data/xrclaw-ca.crt
+ca_ok=0
+if [ -s "$ca_file" ]; then
+    ok "CA: local CA at $ca_file"
+    ca_ok=1
+else
+    bad "CA: missing at $ca_file (start ./start-xr-claw-services.sh --wifi first)"
+fi
+if adb shell "[ -s '$headset_ca' ]" >/dev/null 2>&1; then
+    ok "CA: xrclaw-ca.crt present on headset"
+else
+    bad "CA: xrclaw-ca.crt missing on headset (run tools/deploy-headset.sh --wifi or install-xr-claw-headset.sh)"
+fi
+
+# 5. headset TCP reachability to Caddy HTTPS port
+nc_out=$(adb shell "nc -w 4 -q 1 $host $https_port </dev/null 2>&1" | tr -d '\r') && nc_rc=0 || nc_rc=$?
+if [ "$nc_rc" = 0 ]; then
+    ok ":$https_port headset reaches $host:$https_port (TCP)"
+    answered=1
+elif grep -qi 'refused' <<<"$nc_out"; then
+    bad ":$https_port Connection refused: Caddy is not running (start ./start-xr-claw-services.sh --wifi) or the Mac firewall blocks caddy"
+elif [ -z "$nc_out" ]; then
+    bad ":$https_port no answer from headset (timeout)"; timeouts=1
+else
+    bad ":$https_port headset TCP check failed: $nc_out"
+fi
+
+# 6. HTTPS + TLS trust + Bearer auth on all four prefixes (from laptop with --cacert)
+hdr=$(mktemp); trap 'rm -f "$hdr"' EXIT
+token_val=${OPENCLAW_GATEWAY_TOKEN:-}
+local_token_file=$(xrclaw_resolve_token_file "$repo/UserSettings/OpenClawToken.txt")
+if [ -n "$token_val" ] && [ -s "$local_token_file" ]; then
+    if [ "$(tr -d '[:space:]' < "$local_token_file")" != "$(printf %s "$token_val" | tr -d '[:space:]')" ]; then
+        echo "WARNING: OPENCLAW_GATEWAY_TOKEN in your environment overrides a different $local_token_file (unset it to use the file)." >&2
     fi
-done
+fi
+if [ -z "$token_val" ] && [ -s "$local_token_file" ]; then
+    token_val=$(tr -d '[:space:]' < "$local_token_file")
+elif [ -z "$token_val" ]; then
+    token_val=$(adb shell "cat '$tokenfile' 2>/dev/null" | tr -d '[:space:]')
+fi
+[ -n "$token_val" ] && printf 'Authorization: Bearer %s\n' "$token_val" > "$hdr"
+if [ "$ca_ok" = 1 ]; then
+    for prefix in /openclaw/v1/models /whisper/ /voice/ /tts/; do
+        curl_rc=0
+        if [ -s "$hdr" ]; then
+            code=$(curl -s -o /dev/null -m 5 -w '%{http_code}' --cacert "$ca_file" -H @"$hdr" "https://$host:$https_port$prefix") || curl_rc=$?
+        else
+            code=$(curl -s -o /dev/null -m 5 -w '%{http_code}' --cacert "$ca_file" "https://$host:$https_port$prefix") || curl_rc=$?
+        fi
+        if [ "$curl_rc" = 60 ]; then
+            bad ":$https_port $prefix TLS verification failed (certificate does not chain to $ca_file)"
+        elif [ -z "$code" ] || [ "$code" = 000 ]; then
+            bad ":$https_port $prefix no answer (Caddy not listening on $host:$https_port?)"
+        elif [ "$code" = 401 ]; then
+            bad ":$https_port $prefix answers 401: token rejected (run tools/deploy-headset.sh --wifi)"
+        elif [ "$prefix" = /openclaw/v1/models ] && [ "$code" != 200 ]; then
+            bad ":$https_port $prefix OpenClaw Server answers $code, expected 200"
+        else
+            ok ":$https_port $prefix answers $code"
+        fi
+    done
+    unauth_rc=0
+    unauth=$(curl -s -o /dev/null -m 5 -w '%{http_code}' --cacert "$ca_file" "https://$host:$https_port/whisper/") || unauth_rc=$?
+    if [ "$unauth_rc" = 60 ]; then
+        bad ":$https_port /whisper/ (no auth) TLS verification failed"
+    elif [ "$unauth" = 401 ]; then
+        ok ":$https_port /whisper/ rejected without token (401)"
+    else
+        bad ":$https_port whisper without token answers ${unauth:-000}, expected 401"
+    fi
+fi
 
 # A failed ping alone is no sign of a network fault when a port answered (the Mac may drop ping).
 if [ $timeouts = 1 ] || { [ $pingfailed = 1 ] && [ $answered = 0 ]; }; then

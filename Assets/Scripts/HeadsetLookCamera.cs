@@ -8,7 +8,8 @@ using UnityEngine.XR.ARSubsystems;
 /// half size and mirrored horizontally (the left camera looks outward, so the picture reads like the user's view), then
 /// encoded as a JPEG on the main thread. <see cref="LookTaker"/> gets it through a delegate, so it has no camera itself
 /// and the Editor and laptop build none. A permission granted after the AR camera has started takes effect at the next
-/// app start; until then, and without an image, a look has no picture.
+/// app start; until then, and without an image, a look has no picture. The headset closes the camera while it sleeps and
+/// does not open it again by itself, so the app starts the camera again on resume (<see cref="RestartAsync"/>, #432).
 /// </summary>
 public sealed class HeadsetLookCamera
 {
@@ -29,6 +30,20 @@ public sealed class HeadsetLookCamera
         var result = new AwaitableCompletionSource<byte[]>();
         result.SetResult(Take());
         return result.Awaitable;
+    }
+
+    /// <summary>
+    /// Starts the AR camera again: switched off for a frame, then on. The subsystem opens the camera when it starts,
+    /// which is what a camera closed by the headset's sleep needs (#432).
+    /// </summary>
+    public async Awaitable RestartAsync()
+    {
+        if (manager == null || !manager.enabled)
+            return;
+        manager.enabled = false;
+        await Awaitable.NextFrameAsync();
+        if (manager != null)
+            manager.enabled = true;
     }
 
     byte[] Take()

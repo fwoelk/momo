@@ -18,12 +18,12 @@ SOCKET="${TMPDIR:-/tmp}/xrclaw-openclaw-tunnel.sock"
 CONFIG='~/.openclaw/openclaw.json'
 DOCS='~/.npm-global/lib/node_modules/openclaw/docs'
 
-if ! ssh -S "$SOCKET" -O check "$OPENCLAW_GATEWAY_SSH" 2>/dev/null; then
+if ! ssh -S "$SOCKET" -O check "$OPENCLAW_SSH" 2>/dev/null; then
     echo "No SSH tunnel to the OpenClaw Server: run ./start-xr-claw-services.sh first." >&2
     exit 2
 fi
 
-remote() { ssh -o BatchMode=yes -S "$SOCKET" "$OPENCLAW_GATEWAY_SSH" "export PATH=\$HOME/.npm-global/bin:\$PATH; $1"; }
+remote() { ssh -o BatchMode=yes -S "$SOCKET" "$OPENCLAW_SSH" "export PATH=\$HOME/.npm-global/bin:\$PATH; $1"; }
 
 command="${1:-}"
 shift || true

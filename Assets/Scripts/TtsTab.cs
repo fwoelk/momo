@@ -120,8 +120,11 @@ public class TtsTab
     Slider BindSlider(VisualElement page, string row, float min, float max, Action<float> set)
     {
         var slider = (Slider)SettingsWindowView.FindIn(page, row + "/" + SliderName);
-        slider.lowValue = min;
+        // Setting the range must not change the value: in a tab bound during a click, the change event is held back until
+        // the callback is registered and would set the setting to min. So the value moves to min silently first (#420).
         slider.highValue = max;
+        slider.SetValueWithoutNotify(min);
+        slider.lowValue = min;
         slider.RegisterValueChangedCallback(e =>
         {
             if (updating)

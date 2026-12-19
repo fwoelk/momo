@@ -25,9 +25,11 @@
 #                  the attached headset; full APK reinstall is skipped.
 #   --fastdeploy   use adb install --fastdeploy to stream only modified APK chunks (#129).
 #   --skip         skip the 4-port nc service checks (alias: --skip-checks, --quick) when repeating deploys (#129).
-#   --wifi [<ip>]  Wi-Fi mode, <ip> being the XR Claw Server address (default: the address of the laptop's Wi-Fi interface): pushes serviceHost=<ip> in xrclaw.json instead of mapping the
-#                  ports with `adb reverse`, and checks from the headset that the four ports answer on <ip>. Needs
-#                  ./start-xr-claw-services.sh --wifi.
+#   --wifi [<ip>]  Wi-Fi mode (ADR 0032), <ip> being the XR Claw Server address (default: the address of the laptop's Wi-Fi
+#                  interface): pushes serviceHost=<ip> (and httpsPort when XRCLAW_HTTPS_PORT is non-default) in xrclaw.json
+#                  and the local CA certificate (xrclaw-ca.crt from XRCLAW_TLS_DIR, default ~/.xrclaw/tls) instead of mapping
+#                  ports with `adb reverse`, and checks HTTPS on XRCLAW_HTTPS_PORT (default 18443) plus headset TCP
+#                  reachability. Needs ./start-xr-claw-services.sh --wifi.
 #
 # The token comes from OPENCLAW_GATEWAY_TOKEN or UserSettings/OpenClawToken.txt. It goes only into the app's data
 # folder on the headset: not into the APK, not into git, not onto a command line. With several devices attached, set
@@ -37,9 +39,16 @@ set -euo pipefail
 
 start_time=$(date +%s)
 repo=$(cd "$(dirname "$0")/.." && pwd)
+_explicit_tls_dir=${XRCLAW_TLS_DIR:-}
+if [ -f "$(dirname "$0")/xrclaw-paths.sh" ]; then
+    XRCLAW_APP_ROOT="$repo" . "$(dirname "$0")/xrclaw-paths.sh"
+fi
 . "$(dirname "$0")/unity-env.sh"
 UNITY=${UNITY:-$editor/Unity.app/Contents/MacOS/Unity}
-ports=(8080 8090 8100 18789)   # whisper, voice analysis server, TTS, gateway tunnel
+ports=(8080 8090 8100 18789)   # whisper, voice analysis server, TTS, gateway tunnel (cable mode)
+https_port=${XRCLAW_HTTPS_PORT:-18443}
+tls_dir=$(xrclaw_resolve_tls_dir "$_explicit_tls_dir")
+ca_file=${XRCLAW_CA_FILE:-$tls_dir/caddy/pki/authorities/local/root.crt}
 apk=$(ls -t "$repo"/Builds/XRClaw-dev-*.apk 2>/dev/null | head -1 || true)   # the newest dev build, for --no-build
 build=1 launch=1 install=1 reinstall=0 fastdeploy=0 skip_checks=0 missing=0 wifi_host= wifi_auto=0 build_only=0
 apk_given=0 pkg_given=0 package_arg=
@@ -118,6 +127,12 @@ if [ $pkg_given = 1 ] && [ $install = 1 ]; then
     echo "--package needs --no-install or --patch: an installed APK carries its own id." >&2
     exit 2
 fi
+if [ -n "$wifi_host" ]; then
+    if ! [[ $https_port =~ ^[0-9]+$ ]] || [ "$https_port" -lt 1 ] || [ "$https_port" -gt 65535 ]; then
+        echo "XRCLAW_HTTPS_PORT must be a port between 1 and 65535, got: '$https_port'" >&2
+        exit 2
+    fi
+fi
 
 if [ $build_only = 0 ]; then
     [ -x "$ADB" ] || fail "adb not found at $ADB (set ADB, or install the Android Build Support module in Unity Hub)"
@@ -135,6 +150,9 @@ if [ $build_only = 0 ]; then
     fi
     adb() { "$ADB" "$@"; }
     echo "$(adb shell getprop ro.product.model | tr -d '\r') (API $(adb shell getprop ro.build.version.sdk | tr -d '\r'))"
+    if [ -n "$wifi_host" ] && [ ! -s "$ca_file" ]; then
+        fail "local CA certificate not found at $ca_file. Start the XR Claw Server in Wi-Fi mode (./start-xr-claw-services.sh --wifi) first so Caddy creates it."
+    fi
 fi
 
 # Before a build that takes minutes, stop at what would fail it or the deploy after it: an Editor that holds the project, and
@@ -223,9 +241,13 @@ if [ -z "$wifi_host" ]; then
 fi
 
 step "OpenClaw Server token"
-token_file="$repo/UserSettings/OpenClawToken.txt"
-tmp=$(mktemp); trap 'rm -f "$tmp" "$tmp.json" "${hdr:-}"' EXIT
-if [ -n "${OPENCLAW_GATEWAY_TOKEN:-}" ]; then printf %s "$OPENCLAW_GATEWAY_TOKEN" > "$tmp"
+token_file=$(xrclaw_resolve_token_file "$repo/UserSettings/OpenClawToken.txt")
+tmp=$(mktemp); trap 'rm -f "$tmp" "$tmp.json" "$tmp.ca" "${hdr:-}"' EXIT
+if [ -n "${OPENCLAW_GATEWAY_TOKEN:-}" ]; then
+    printf %s "$OPENCLAW_GATEWAY_TOKEN" > "$tmp"
+    if [ -s "$token_file" ] && [ "$(tr -d '[:space:]' < "$token_file")" != "$(printf %s "$OPENCLAW_GATEWAY_TOKEN" | tr -d '[:space:]')" ]; then
+        echo "WARNING: OPENCLAW_GATEWAY_TOKEN in your environment overrides a different UserSettings/OpenClawToken.txt (unset it to use the file)." >&2
+    fi
 elif [ -f "$token_file" ]; then tr -d '[:space:]' < "$token_file" > "$tmp"
 else fail "no OpenClaw Server token: set OPENCLAW_GATEWAY_TOKEN or create UserSettings/OpenClawToken.txt"; fi
 tr -d '[:space:]' < "$tmp" > "$tmp.t" && mv "$tmp.t" "$tmp"
@@ -236,17 +258,29 @@ adb push "$tmp" "$data/OpenClawToken.txt" >/dev/null
 echo "pushed to $data/OpenClawToken.txt ($(wc -c < "$tmp" | tr -d ' ') characters)"
 # The app's settings (log level, audio recording); without the file the headset keeps what it has, or the defaults apply.
 if [ -n "$wifi_host" ]; then
-    # serviceHost goes into a copy: the Editor reads UserSettings/xrclaw.json too, and must keep 127.0.0.1.
-    python3 -I - "$repo/UserSettings/xrclaw.json" "$wifi_host" > "$tmp.json" <<'PY' || fail "UserSettings/xrclaw.json is not a JSON object: fix or remove it."
+    # serviceHost (and non-default httpsPort) go into a copy: the Editor reads UserSettings/xrclaw.json too, and must keep 127.0.0.1.
+    python3 -I - "$repo/UserSettings/xrclaw.json" "$wifi_host" "$https_port" > "$tmp.json" <<'PY' || fail "UserSettings/xrclaw.json is not a JSON object: fix or remove it."
 import json, os, sys
-path, host = sys.argv[1:]
+path, host, port = sys.argv[1:]
 settings = json.load(open(path)) if os.path.exists(path) else {}
 if not isinstance(settings, dict): sys.exit(1)
 settings["serviceHost"] = host
+if port and port != "18443":
+    settings["httpsPort"] = int(port)
 print(json.dumps(settings, indent=2))
 PY
     adb push "$tmp.json" "$data/xrclaw.json" >/dev/null
-    echo "pushed to $data/xrclaw.json (serviceHost $wifi_host)"
+    port_note=
+    [ "$https_port" = 18443 ] || port_note=", httpsPort $https_port"
+    echo "pushed to $data/xrclaw.json (serviceHost $wifi_host$port_note)"
+    intermediate_ca="$(dirname "$ca_file")/intermediate.crt"
+    ca_push_file="$ca_file"
+    if [ -s "$intermediate_ca" ]; then
+        cat "$ca_file" "$intermediate_ca" > "$tmp.ca"
+        ca_push_file="$tmp.ca"
+    fi
+    adb push "$ca_push_file" "$data/xrclaw-ca.crt" >/dev/null
+    echo "pushed to $data/xrclaw-ca.crt"
 elif [ -f "$repo/UserSettings/xrclaw.json" ]; then
     adb push "$repo/UserSettings/xrclaw.json" "$data/xrclaw.json" >/dev/null
     echo "pushed to $data/xrclaw.json"
@@ -269,25 +303,40 @@ headset_get() {
 if [ $skip_checks = 1 ]; then
     step "XR Claw Server (skipped checks)"
 elif [ -n "$wifi_host" ]; then
-    step "XR Claw Server (headset side, on $wifi_host)"
-    # whisper-server takes no token (ADR 0017).
-    for port in "${ports[@]}"; do
-        path=/; send_token=1
-        [ "$port" != 18789 ] || path=/v1/models
-        [ "$port" != 8080 ] || send_token=0
-        reply=$(headset_get "$wifi_host" "$port" "$path" "$send_token" 2>&1) || true
-        status=$(sed -n 's|^HTTP/[0-9.]* \([0-9]*\).*|\1|p' <<<"$reply")
-        if [ -z "$status" ]; then
-            printf ':%-5s %s\n' "$port" "${reply:-no answer}"; missing=1
-        elif [ "$send_token" = 1 ] && [ "$status" = 401 ]; then
-            printf ':%-5s 401: the token is rejected\n' "$port"; missing=1
-        elif [ "$port" = 18789 ] && [ "$status" != 200 ]; then
-            printf ':%-5s OpenClaw Server answers %s to GET /v1/models, expected 200\n' "$port" "$status"; missing=1
+    step "XR Claw Server (Wi-Fi HTTPS on $wifi_host:$https_port)"
+    hdr=$(mktemp); printf 'Authorization: Bearer %s\n' "$(cat "$tmp")" > "$hdr"
+    for prefix in /openclaw/v1/models /whisper/ /voice/ /tts/; do
+        curl_rc=0
+        code=$(curl -s -o /dev/null -m 5 -w '%{http_code}' --cacert "$ca_file" -H @"$hdr" "https://$wifi_host:$https_port$prefix") || curl_rc=$?
+        if [ "$curl_rc" = 60 ]; then
+            printf '%-20s TLS verification failed (certificate does not chain to %s)\n' "$prefix" "$ca_file"; missing=1
+        elif [ -z "$code" ] || [ "$code" = 000 ]; then
+            printf '%-20s no answer (curl exit %s)\n' "$prefix" "$curl_rc"; missing=1
+        elif [ "$code" = 401 ]; then
+            printf '%-20s 401: the token is rejected\n' "$prefix"; missing=1
+        elif [ "$prefix" = /openclaw/v1/models ] && [ "$code" != 200 ]; then
+            printf '%-20s OpenClaw Server answers %s, expected 200\n' "$prefix" "$code"; missing=1
         else
-            printf ':%-5s answers %s\n' "$port" "$status"
+            printf '%-20s answers %s\n' "$prefix" "$code"
         fi
     done
-    [ $missing = 0 ] || echo "WARNING: not everything answers on $wifi_host. Run tools/check-wifi.sh --host $wifi_host to see why (same Wi-Fi, XR Claw Server still on loopback, firewall, client isolation, VPN)." >&2
+    unauth_rc=0
+    unauth=$(curl -s -o /dev/null -m 5 -w '%{http_code}' --cacert "$ca_file" "https://$wifi_host:$https_port/whisper/") || unauth_rc=$?
+    if [ "$unauth_rc" = 60 ]; then
+        printf '%-20s TLS verification failed\n' "/whisper/ (no auth)"; missing=1
+    elif [ "$unauth" != 401 ]; then
+        printf '%-20s whisper without token answers %s, expected 401\n' "/whisper/ (no auth)" "${unauth:-000}"; missing=1
+    else
+        printf '%-20s rejected without token (401)\n' "/whisper/ (no auth)"
+    fi
+    nc_out=$(adb shell "nc -w 4 -q 1 $wifi_host $https_port </dev/null 2>&1" | tr -d '\r') && nc_rc=0 || nc_rc=$?
+    if [ "$nc_rc" = 0 ]; then
+        echo "headset -> $wifi_host:$https_port TCP reachable"
+    else
+        echo "headset -> $wifi_host:$https_port unreachable (${nc_out:-no answer})"
+        missing=1
+    fi
+    [ $missing = 0 ] || echo "WARNING: not everything answers on $wifi_host:$https_port. Run tools/check-wifi.sh --host $wifi_host to see why (same Wi-Fi, XR Claw Server not started with --wifi, firewall, client isolation, VPN)." >&2
 else
     step "XR Claw Server (laptop side, then headset side through adb reverse)"
     for port in "${ports[@]}"; do

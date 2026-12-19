@@ -56,6 +56,7 @@ import os
 import re
 import shlex
 import signal
+import socketserver
 import subprocess
 import sys
 import time
@@ -75,13 +76,49 @@ SPEAKER_MODEL = "speechbrain/spkrec-ecapa-voxceleb"
 SAMPLE_RATE = 16000
 VOICEPRINT_SIZE = 192
 # Where the user memory is, as in tools/deploy-agent.sh.
-# The OpenClaw Server's SSH target, read as in tools/openclaw-server-ssh.sh (#314): the environment variable OPENCLAW_GATEWAY_SSH, else the
-# first line of UserSettings/OpenClawGatewaySsh.txt. Without one, deleting a user's memory fails with a message.
-def _ssh_target():
-    if os.environ.get("OPENCLAW_GATEWAY_SSH"):
-        return os.environ["OPENCLAW_GATEWAY_SSH"]
+# The OpenClaw Server's SSH target, read as in tools/openclaw-server-ssh.sh (#314, #416): the environment variable OPENCLAW_SSH, else the
+# first line of <config_dir>/OpenClawSsh.txt (/Library/Application Support/XRClaw/config in an installed copy, UserSettings in a checkout).
+# Without one, deleting a user's memory fails with a message.
+def _installed_system_dir():
+    system_dir = os.path.realpath(os.environ.get("XRCLAW_SYSTEM_DIR", "/Library/Application Support/XRClaw"))
+    app_root = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+    if app_root == os.path.join(system_dir, "server"):
+        return system_dir
+    return None
+
+
+def _config_dir():
+    if os.environ.get("XRCLAW_CONFIG_DIR"):
+        return os.environ["XRCLAW_CONFIG_DIR"]
+    system_dir = _installed_system_dir()
+    if system_dir:
+        return os.path.join(system_dir, "config")
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "UserSettings")
+
+
+def _data_dir():
+    if os.environ.get("XRCLAW_DATA_DIR"):
+        return os.environ["XRCLAW_DATA_DIR"]
+    system_dir = _installed_system_dir()
+    if system_dir:
+        return os.path.join(system_dir, "data")
+    return os.path.expanduser("~/.xrclaw")
+
+
+def _ecapa_cache_dir():
+    if os.environ.get("XRCLAW_ECAPA_CACHE"):
+        return os.environ["XRCLAW_ECAPA_CACHE"]
+    system_dir = _installed_system_dir()
+    if system_dir:
+        return os.path.join(system_dir, "cache", "xrclaw-ecapa")
+    return os.path.expanduser("~/.cache/xrclaw-ecapa")
+
+
+def load_ssh_target():
+    if os.environ.get("OPENCLAW_SSH"):
+        return os.environ["OPENCLAW_SSH"]
     try:
-        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "UserSettings", "OpenClawGatewaySsh.txt")) as f:
+        with open(os.path.join(_config_dir(), "OpenClawSsh.txt")) as f:
             return f.readline().strip()
     except OSError:
         return ""
@@ -93,7 +130,7 @@ def gateway_ssh(setting):
         return "", ""
     user, host, port = match.groups()
     return (f"ssh://{user}@{host}:{port}" if port else f"{user}@{host}"), user
-SSH_HOST, SSH_USER = gateway_ssh(_ssh_target())
+SSH_HOST, SSH_USER = gateway_ssh(load_ssh_target())
 SSH_SOCKET = os.path.join(os.environ.get("TMPDIR", "/tmp"), "xrclaw-openclaw-tunnel.sock")
 # The agent workspaces of the demo agent openclaw/xrclaw and the dev agent openclaw/xrclaw-dev (#201); both use these
 # voiceprints.
@@ -151,7 +188,7 @@ class Voiceprinter:
     def __init__(self):
         from speechbrain.inference.speaker import EncoderClassifier
         self.model = EncoderClassifier.from_hparams(SPEAKER_MODEL, run_opts={"device": "cpu"},
-                                                    savedir=os.path.expanduser("~/.cache/xrclaw-ecapa"))
+                                                    savedir=_ecapa_cache_dir())
 
     def __call__(self, samples):
         with torch.no_grad():
@@ -290,7 +327,7 @@ def user_memory_deleter(host=SSH_HOST, socket=SSH_SOCKET, agent_workspaces=AGENT
     """
     def delete(name):
         if not host:
-            raise RuntimeError("deleting the user memory failed: no gateway SSH target (set OPENCLAW_GATEWAY_SSH or UserSettings/OpenClawGatewaySsh.txt)")
+            raise RuntimeError("deleting the user memory failed: no SSH target of the OpenClaw Server (set OPENCLAW_SSH or UserSettings/OpenClawSsh.txt)")
         paths = " ".join(shlex.quote(f"{root}/memory/users/{name}.md") for root in agent_workspaces)
         try:
             result = run(["ssh", "-S", socket, "-o", "BatchMode=yes", host, "rm -f -- " + paths],
@@ -337,14 +374,14 @@ MAX_UNAUTHORIZED_BODY = 16 * 1024 * 1024
 
 
 def load_token():
-    """The gateway token, from OPENCLAW_GATEWAY_TOKEN or UserSettings/OpenClawToken.txt; exits without one."""
+    """The gateway token, from OPENCLAW_GATEWAY_TOKEN or <config_dir>/OpenClawToken.txt; exits without one."""
     token = os.environ.get("OPENCLAW_GATEWAY_TOKEN", "").strip()
-    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "UserSettings", "OpenClawToken.txt")
+    path = os.path.join(_config_dir(), "OpenClawToken.txt")
     if not token and os.path.isfile(path):
         with open(path) as f:
             token = f.read().strip()
     if not token:
-        sys.exit("No OpenClaw Server token: set OPENCLAW_GATEWAY_TOKEN or create UserSettings/OpenClawToken.txt.")
+        sys.exit(f"No OpenClaw Server token: set OPENCLAW_GATEWAY_TOKEN or create {path}.")
     return token
 
 
@@ -465,23 +502,36 @@ def make_handler(recognize, voiceprint, users, delete_user_memory, token=None, u
     return Handler
 
 
-def main():
+def parse_args(argv=None):
+    data_dir = _data_dir()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8090)
-    ap.add_argument("--voiceprints", default=os.path.expanduser("~/.xrclaw/voiceprints.json"),
+    ap.add_argument("--voiceprints", default=os.path.join(data_dir, "voiceprints.json"),
                     help="JSON file with the stored voiceprints of users")
-    ap.add_argument("--utterance-log", default=os.path.expanduser("~/.xrclaw/utterances.jsonl"),
+    ap.add_argument("--utterance-log", default=os.path.join(data_dir, "utterances.jsonl"),
                     help="JSON-lines file with the logged utterances (#236)")
     ap.add_argument("--ssh-host", default=SSH_HOST, help="OpenClaw Server with the agent workspaces")
     ap.add_argument("--ssh-socket", default=SSH_SOCKET, help="SSH control socket of start-xr-claw-services.sh")
     ap.add_argument("--agent-workspace", action="append", dest="agent_workspaces",
                     help="an agent workspace on the OpenClaw Server, repeatable (default: those of xrclaw and xrclaw-dev)")
     ap.add_argument("--require-token", action="store_true", help="require the OpenClaw Server token as a Bearer header (Wi-Fi mode)")
-    args = ap.parse_args()
+    return ap.parse_args(argv)
+
+
+class Server(HTTPServer):
+    """An HTTPServer that does not look up the name of its address. macOS takes that lookup for use of the local network and
+    asks every new account to allow "Python" to find devices there (#458)."""
+    def server_bind(self):
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
+
+
+def main():
+    args = parse_args()
     token = load_token() if args.require_token else None
     # Bind first, so a busy port fails right away instead of after loading the model.
-    server = HTTPServer((args.host, args.port), None)
+    server = Server((args.host, args.port), None)
     print(f"Loading {MODEL} and {SPEAKER_MODEL} ...", flush=True)
     recognize = Recognizer()
     voiceprint = Voiceprinter()

@@ -19,10 +19,35 @@ cat > "$fake/sleeper" <<'SH'
 echo $$ >> "$FAKE_PIDS"
 exec sleep 600
 SH
-for name in whisper-server; do printf '#!/bin/sh\nexec "%s/sleeper"\n' "$fake" > "$fake/bin/$name"; done
+# whisper-server also records its arguments when $FAKE_WHISPER_ARGS names a file.
+printf '#!/bin/sh\n[ -n "$FAKE_WHISPER_ARGS" ] && printf "%%s\\n" "$@" > "$FAKE_WHISPER_ARGS"\nexec "%s/sleeper"\n' "$fake" > "$fake/bin/whisper-server"
+# caddy records its env/args, copies the Caddyfile when $FAKE_CADDYFILE is set, and runs sleeper.
+cat > "$fake/bin/caddy" <<SH
+#!/bin/sh
+if [ -n "\$FAKE_CADDY_LOG" ]; then
+    {
+        echo "ARGS: \$*"
+        echo "XDG_DATA_HOME=\$XDG_DATA_HOME"
+        echo "XDG_CONFIG_HOME=\$XDG_CONFIG_HOME"
+        echo "XRCLAW_WHISPER_TOKEN=\$XRCLAW_WHISPER_TOKEN"
+    } >> "\$FAKE_CADDY_LOG"
+fi
+if [ -n "\$FAKE_CADDYFILE" ]; then
+    prev=
+    for a in "\$@"; do
+        [ "\$prev" = "--config" ] && cp "\$a" "\$FAKE_CADDYFILE" 2>/dev/null
+        prev=\$a
+    done
+fi
+[ -n "\$FAKE_CADDY_PIDS" ] && echo \$\$ >> "\$FAKE_CADDY_PIDS"
+exec "$fake/sleeper"
+SH
+# networksetup and ipconfig give a deterministic Wi-Fi interface and IP ($fake/wifi_ip).
+printf '#!/bin/sh\nprintf "Hardware Port: Wi-Fi\\nDevice: en0\\n"\n' > "$fake/bin/networksetup"
+printf '#!/bin/sh\nif [ "$1" = getifaddr ]; then cat "%s/wifi_ip" 2>/dev/null || echo 192.168.1.42; exit 0; fi\nexit 1\n' "$fake" > "$fake/bin/ipconfig"
 # uv also records its arguments when $FAKE_UV_ARGS names a file: one per line, so a split argument shows. One write per
 # call, so the voice and TTS servers, which start together, do not interleave their lines.
-printf '#!/bin/sh\n[ -n "$FAKE_UV_ARGS" ] && { printf "%%s\\n" "$@" > "$FAKE_UV_ARGS.$$"; cat "$FAKE_UV_ARGS.$$" >> "$FAKE_UV_ARGS"; rm "$FAKE_UV_ARGS.$$"; }\nexec "%s/sleeper"\n' "$fake" > "$fake/bin/uv"
+printf '#!/bin/sh\n[ -n "$FAKE_UV_ARGS" ] && { printf "%%s\\n" "$@" > "$FAKE_UV_ARGS.$$"; cat "$FAKE_UV_ARGS.$$" >> "$FAKE_UV_ARGS"; rm "$FAKE_UV_ARGS.$$"; }\n[ -n "$FAKE_UV_ENV" ] && { printf "HF_HOME=%%s\\nXRCLAW_ECAPA_CACHE=%%s\\nUV_CACHE_DIR=%%s\\nUV_PYTHON_INSTALL_DIR=%%s\\nXRCLAW_CONFIG_DIR=%%s\\nXRCLAW_DATA_DIR=%%s\\n" "$HF_HOME" "$XRCLAW_ECAPA_CACHE" "$UV_CACHE_DIR" "$UV_PYTHON_INSTALL_DIR" "$XRCLAW_CONFIG_DIR" "$XRCLAW_DATA_DIR" > "$FAKE_UV_ENV.$$"; cat "$FAKE_UV_ENV.$$" >> "$FAKE_UV_ENV"; rm "$FAKE_UV_ENV.$$"; }\nexec "%s/sleeper"\n' "$fake" > "$fake/bin/uv"
 # ssh answers "-O check" like a running tunnel while $fake/tunnel_running exists.
 printf '#!/bin/sh\necho "$*" >> "%s/ssh.args"\ncase "$*" in *"-O check"*) [ -e "%s/tunnel_running" ]; exit;; *systemctl*) exit $(cat "%s/ssh_status" 2>/dev/null || echo 0);; esac\nexit 0\n' "$fake" "$fake" "$fake" > "$fake/bin/ssh"
 # curl gets no answer from a port while $fake/silent.<port> exists.
@@ -34,8 +59,9 @@ printf '#!/bin/sh\n[ -e "%s/autostart_loaded" ]\n' "$fake" > "$fake/bin/launchct
 chmod +x "$fake/sleeper" "$fake/bin/"*
 
 # A copy of the repo's scripts, with the package script as a stub of the Remote Browser that records its adb.
+unset XRCLAW_SYSTEM_DIR XRCLAW_LAUNCH_AGENTS_DIR XRCLAW_CONFIG_DIR XRCLAW_DATA_DIR XRCLAW_MODELS_DIR XRCLAW_CACHE_DIR XRCLAW_ECAPA_CACHE HF_HOME UV_CACHE_DIR UV_PYTHON_INSTALL_DIR
 mkdir -p "$fake/repo/tools" "$fake/repo/ProjectSettings"
-cp "$repo/start-xr-claw-services.sh" "$fake/repo/"; cp "$repo/tools/unity-env.sh" "$repo/tools/openclaw-server-ssh.sh" "$fake/repo/tools/"; export OPENCLAW_GATEWAY_SSH=test@gateway.example
+cp "$repo/start-xr-claw-services.sh" "$fake/repo/"; cp "$repo/tools/unity-env.sh" "$repo/tools/openclaw-server-ssh.sh" "$repo/tools/xrclaw-paths.sh" "$fake/repo/tools/"; export OPENCLAW_SSH=test@gateway.example
 echo "m_EditorVersion: 1.0.0" > "$fake/repo/ProjectSettings/ProjectVersion.txt"
 package="$fake/repo/Library/PackageCache/de.haw-kiel.de.xrwebview@0123abc/Scripts~"
 mkdir -p "$package"
@@ -194,7 +220,7 @@ rejects_voiceprints_without_a_path() {
     "$fake/repo/start-xr-claw-services.sh" --voiceprints --wifi > "$fake/out.noprints" 2>&1 || [ $? = 2 ]
 }
 
-# The tunnel goes to the gateway from OPENCLAW_GATEWAY_SSH, not to a host of the script's own (#324, ADR 0030).
+# The tunnel goes to the gateway from OPENCLAW_SSH, not to a host of the script's own (#324, ADR 0030).
 tunnels_to_the_configured_gateway() {
     : > "$fake/ssh.args"
     run_until_ready target && grep -q -- '-L 127.0.0.1:18789:127.0.0.1:18789 test@gateway.example' "$fake/ssh.args" && ! grep -q '159\.195' "$fake/ssh.args"
@@ -203,9 +229,9 @@ tunnels_to_the_configured_gateway() {
 stops_without_a_gateway_target() {
     local status
     : > "$fake/pids.notarget"
-    ( unset OPENCLAW_GATEWAY_SSH; PATH="$fake/bin:$PATH" HOME="$fake/home" FAKE_PIDS="$fake/pids.notarget" "$fake/repo/start-xr-claw-services.sh" > "$fake/out.notarget" 2>&1 )
+    ( unset OPENCLAW_SSH; PATH="$fake/bin:$PATH" HOME="$fake/home" FAKE_PIDS="$fake/pids.notarget" "$fake/repo/start-xr-claw-services.sh" > "$fake/out.notarget" 2>&1 )
     status=$?
-    [ "$status" = 1 ] && grep -q 'OPENCLAW_GATEWAY_SSH' "$fake/out.notarget" && [ ! -s "$fake/pids.notarget" ]
+    [ "$status" = 1 ] && grep -q 'OPENCLAW_SSH' "$fake/out.notarget" && [ ! -s "$fake/pids.notarget" ]
 }
 
 # A missing model stops the script at once; the message names the installer of the XR Claw Server package, which is all a user has.
@@ -263,7 +289,7 @@ reopens_a_dropped_tunnel() {
 restarts_openclaw_gateway() {
     local ok
     : > "$fake/silent.18789"; echo 10.0.0.2 > "$fake/vm_address"
-    OPENCLAW_GATEWAY_SSH=test@10.0.0.2 supervised gateway
+    OPENCLAW_SSH=test@10.0.0.2 supervised gateway
     await grep -q 'systemctl --user restart openclaw-gateway' "$fake/ssh.args"; ok=$?
     sleep 1
     stop_supervised
@@ -272,7 +298,7 @@ restarts_openclaw_gateway() {
 # vm_after_ssh_status <case> <status>: a silent VM whose SSH command ends with <status>.
 vm_after_ssh_status() {
     : > "$fake/silent.18789"; echo 10.0.0.2 > "$fake/vm_address"; echo "$2" > "$fake/ssh_status"
-    OPENCLAW_GATEWAY_SSH=test@10.0.0.2 supervised "$1"
+    OPENCLAW_SSH=test@10.0.0.2 supervised "$1"
     await grep -q 'systemctl' "$fake/ssh.args"
     sleep 1
     cp "$fake/multipass.args" "$fake/multipass.$1"
@@ -284,7 +310,7 @@ keeps_the_vm_when_ssh_works() { vm_after_ssh_status failedunit 1; ! grep -q rest
 stops_during_a_vm_restart() {
     local ok
     : > "$fake/silent.18789"; : > "$fake/vm_slow"; echo 10.0.0.2 > "$fake/vm_address"; echo 255 > "$fake/ssh_status"
-    OPENCLAW_GATEWAY_SSH=test@10.0.0.2 supervised slowvm
+    OPENCLAW_SSH=test@10.0.0.2 supervised slowvm
     await grep -q '^restart' "$fake/multipass.args"; ok=$?
     SECONDS=0
     stop_supervised
@@ -294,12 +320,193 @@ stops_during_a_vm_restart() {
 starts_a_recorded_stopped_vm() {
     mkdir -p "$fake/home/.xrclaw"; echo 10.0.0.2 > "$fake/home/.xrclaw/multipass-vm"; echo -- > "$fake/vm_address"
     : > "$fake/multipass.args"
-    ( export OPENCLAW_GATEWAY_SSH=test@10.0.0.2; run_until_ready stopped )
+    ( export OPENCLAW_SSH=test@10.0.0.2; run_until_ready stopped )
     grep -qx 'start openclaw' "$fake/multipass.args" || return 1
     : > "$fake/multipass.args"
     run_until_ready remote
     rm -f "$fake/vm_address"
     [ ! -s "$fake/multipass.args" ]
+}
+
+# Held markers (#397): ~/.xrclaw/held/gateway and ~/.xrclaw/held/vm, written by the tray when the user stops that part.
+held="$fake/home/.xrclaw/held"
+# hold <part>...: marks the parts held, as the tray does.
+hold() { mkdir -p "$held"; local part; for part; do : > "$held/$part"; done; }
+# A held Gateway is not restarted, though silent; the unheld case is restarts_openclaw_gateway.
+skips_a_held_gateway() {
+    local ok
+    echo 10.0.0.2 > "$fake/vm_address"
+    OPENCLAW_SSH=test@10.0.0.2 supervised heldgw
+    await started heldgw 3; ok=$?
+    hold gateway; : > "$fake/silent.18789"; : > "$fake/ssh.args"
+    sleep 5
+    cp "$fake/ssh.args" "$fake/ssh.heldgw"
+    stop_supervised; rm -rf "$held"
+    [ $ok = 0 ] && ! grep -q systemctl "$fake/ssh.heldgw"
+}
+# A held VM is not started or restarted, and the Gateway behind it is left alone too.
+skips_a_held_vm() {
+    local ok
+    echo 10.0.0.2 > "$fake/vm_address"; echo 255 > "$fake/ssh_status"
+    OPENCLAW_SSH=test@10.0.0.2 supervised heldvm
+    await started heldvm 3; ok=$?
+    hold vm; : > "$fake/silent.18789"; : > "$fake/ssh.args"; : > "$fake/multipass.args"
+    sleep 5
+    cp "$fake/ssh.args" "$fake/ssh.heldvm"; cp "$fake/multipass.args" "$fake/multipass.heldvm"
+    stop_supervised; rm -rf "$held"
+    [ $ok = 0 ] && ! grep -q systemctl "$fake/ssh.heldvm" && [ ! -s "$fake/multipass.heldvm" ]
+}
+# A fresh start forgets every held marker.
+clears_held_markers_on_start() {
+    local ok
+    hold gateway vm
+    supervised cleared
+    await started cleared 3; ok=$?
+    stop_supervised
+    [ $ok = 0 ] && [ ! -e "$held/gateway" ] && [ ! -e "$held/vm" ]
+}
+
+# Wi-Fi HTTPS via Caddy (#403, ADR 0032).
+wifi_mode_binds_backends_to_loopback_only() {
+    : > "$fake/ssh.args"
+    rm -f "$fake/whisper.wifi" "$fake/uv.wifi"
+    ( export OPENCLAW_GATEWAY_TOKEN=tok-wifi-123 FAKE_WHISPER_ARGS="$fake/whisper.wifi" FAKE_UV_ARGS="$fake/uv.wifi"
+      run_until_ready wifiloop --wifi ) || return 1
+    grep -q -- '-L 127.0.0.1:18789:127.0.0.1:18789' "$fake/ssh.args" &&
+        ! grep -q '0\.0\.0\.0' "$fake/ssh.args" &&
+        grep -qx -- '--host' "$fake/whisper.wifi" &&
+        grep -qx '127.0.0.1' "$fake/whisper.wifi" &&
+        ! grep -q '0\.0\.0\.0' "$fake/whisper.wifi" &&
+        grep -qx -- '--require-token' "$fake/uv.wifi" &&
+        ! grep -q '0\.0\.0\.0' "$fake/uv.wifi"
+}
+wifi_mode_runs_caddy_with_tls_dir_and_routes() {
+    echo 192.168.1.42 > "$fake/wifi_ip"
+    rm -f "$fake/caddy.log" "$fake/Caddyfile.out"
+    ( export OPENCLAW_GATEWAY_TOKEN=tok-wifi-123 FAKE_CADDY_LOG="$fake/caddy.log" FAKE_CADDYFILE="$fake/Caddyfile.out"
+      run_until_ready wificaddy --wifi ) || return 1
+    grep -q 'ARGS: run --config .* --adapter caddyfile' "$fake/caddy.log" &&
+        grep -qx "XDG_DATA_HOME=$fake/home/.xrclaw/tls" "$fake/caddy.log" &&
+        grep -qx 'XRCLAW_WHISPER_TOKEN=tok-wifi-123' "$fake/caddy.log" &&
+        ! grep -q 'tok-wifi-123' "$fake/Caddyfile.out" &&
+        grep -q 'https://127.0.0.1:18443, https://192.168.1.42:18443' "$fake/Caddyfile.out" &&
+        grep -q 'tls internal' "$fake/Caddyfile.out" &&
+        grep -q 'admin off' "$fake/Caddyfile.out" &&
+        grep -q 'auto_https disable_redirects' "$fake/Caddyfile.out" &&
+        grep -q 'skip_install_trust' "$fake/Caddyfile.out" &&
+        grep -q 'reverse_proxy 127.0.0.1:18789' "$fake/Caddyfile.out" &&
+        grep -q 'reverse_proxy 127.0.0.1:8080' "$fake/Caddyfile.out" &&
+        grep -q 'reverse_proxy 127.0.0.1:8090' "$fake/Caddyfile.out" &&
+        grep -q 'reverse_proxy 127.0.0.1:8100' "$fake/Caddyfile.out" &&
+        grep -q 'uri strip_prefix /openclaw' "$fake/Caddyfile.out" &&
+        grep -q 'uri strip_prefix /whisper' "$fake/Caddyfile.out" &&
+        grep -q 'uri strip_prefix /voice' "$fake/Caddyfile.out" &&
+        grep -q 'uri strip_prefix /tts' "$fake/Caddyfile.out" &&
+        grep -q 'respond .*401' "$fake/Caddyfile.out" &&
+        grep -q 'respond 404' "$fake/Caddyfile.out"
+}
+wifi_mode_respects_custom_https_port_and_tls_dir() {
+    echo 192.168.1.42 > "$fake/wifi_ip"
+    rm -f "$fake/caddy.custom.log" "$fake/Caddyfile.custom"
+    ( export OPENCLAW_GATEWAY_TOKEN=tok-wifi-123 XRCLAW_HTTPS_PORT=28443 XRCLAW_TLS_DIR="$fake/custom-tls" \
+             FAKE_CADDY_LOG="$fake/caddy.custom.log" FAKE_CADDYFILE="$fake/Caddyfile.custom"
+      run_until_ready wificustom --wifi ) || return 1
+    grep -qx "XDG_DATA_HOME=$fake/custom-tls" "$fake/caddy.custom.log" &&
+        grep -q 'https://127.0.0.1:28443, https://192.168.1.42:28443' "$fake/Caddyfile.custom"
+}
+cable_mode_starts_no_caddy() {
+    rm -f "$fake/caddy.cable.log"
+    ( export FAKE_CADDY_LOG="$fake/caddy.cable.log"; run_until_ready cablecaddy ) && [ ! -e "$fake/caddy.cable.log" ]
+}
+wifi_mode_fails_without_caddy() {
+    local pid status i
+    mv "$fake/bin/caddy" "$fake/caddy.away"
+    OPENCLAW_GATEWAY_TOKEN=tok-wifi-123 PATH="$fake/bin:/usr/bin:/bin" HOME="$fake/home" \
+        "$fake/repo/start-xr-claw-services.sh" --wifi > "$fake/out.nocaddy" 2>&1 &
+    pid=$!
+    for i in $(seq 25); do kill -0 "$pid" 2>/dev/null || break; sleep 0.2; done
+    if kill -0 "$pid" 2>/dev/null; then
+        kill -TERM "$pid" 2>/dev/null; wait "$pid" 2>/dev/null
+        mv "$fake/caddy.away" "$fake/bin/caddy"
+        return 1
+    fi
+    wait "$pid"; status=$?
+    mv "$fake/caddy.away" "$fake/bin/caddy"
+    [ "$status" = 1 ] && grep -qi 'caddy' "$fake/out.nocaddy"
+}
+supervised_wifi() {
+    : > "$fake/pids.$1"; : > "$fake/caddy.pids.$1"; : > "$fake/ssh.args"; : > "$fake/multipass.args"
+    OPENCLAW_GATEWAY_TOKEN=tok-wifi-123 PATH="$fake/bin:$PATH" HOME="$fake/home" \
+        FAKE_PIDS="$fake/pids.$1" FAKE_CADDY_PIDS="$fake/caddy.pids.$1" FAKE_CADDYFILE="$fake/Caddyfile.$1" \
+        XRCLAW_PROBE_SECONDS=1 XRCLAW_PROBE_FAILURES=2 XRCLAW_RESTART_SECONDS=1 XRCLAW_SILENT_SECONDS=2 \
+        "$fake/repo/start-xr-claw-services.sh" --wifi > "$fake/out.$1" 2>&1 &
+    supervised_pid=$!
+}
+caddy_started() { [ "$(wc -l < "$fake/caddy.pids.$1")" -ge "$2" ]; }
+restarts_an_exited_caddy() {
+    local ok
+    echo 192.168.1.42 > "$fake/wifi_ip"
+    supervised_wifi caddyexit
+    await caddy_started caddyexit 1 && kill "$(head -n 1 "$fake/caddy.pids.caddyexit")" && await caddy_started caddyexit 2; ok=$?
+    stop_supervised
+    [ $ok = 0 ] && grep -q 'Caddy exited; restarting' "$fake/out.caddyexit" && children_gone caddyexit
+}
+reloads_caddy_when_wifi_ip_changes() {
+    local ok
+    echo 192.168.1.42 > "$fake/wifi_ip"
+    supervised_wifi caddyip
+    await caddy_started caddyip 1 && echo 192.168.1.99 > "$fake/wifi_ip" && await caddy_started caddyip 2; ok=$?
+    stop_supervised
+    [ $ok = 0 ] && grep -q 'Wi-Fi IP changed' "$fake/out.caddyip" &&
+        grep -q 'https://192.168.1.99:18443' "$fake/Caddyfile.caddyip" && children_gone caddyip
+}
+installed_copy_uses_machine_wide_paths_and_group_writable_tls() {
+    local sys="$fake/sys" sys_real home2="$fake/home2" pid status i
+    mkdir -p "$sys/server/tools" "$sys/config" "$sys/data" "$sys/models" "$sys/cache" "$home2"
+    sys_real=$(cd "$sys" && pwd -P)
+    cp "$repo/start-xr-claw-services.sh" "$sys/server/"
+    cp "$repo/tools/xrclaw-paths.sh" "$repo/tools/openclaw-server-ssh.sh" "$repo/tools/unity-env.sh" "$sys/server/tools/"
+    echo "ubuntu@192.0.2.5" > "$sys/config/OpenClawSsh.txt"
+    echo "shared-tok-437" > "$sys/config/OpenClawToken.txt"
+    : > "$sys/models/ggml-large-v3-turbo-q5_0.bin"
+    : > "$sys/models/ggml-silero-v5.1.2.bin"
+    echo 192.168.1.42 > "$fake/wifi_ip"
+    rm -f "$fake/pids.inst" "$fake/whisper.inst" "$fake/caddy.inst" "$fake/uv.env.inst"
+    env -u OPENCLAW_SSH -u OPENCLAW_GATEWAY_TOKEN -u XRCLAW_TLS_DIR \
+        PATH="$fake/bin:/usr/bin:/bin" HOME="$home2" XRCLAW_SYSTEM_DIR="$sys" \
+        FAKE_PIDS="$fake/pids.inst" FAKE_WHISPER_ARGS="$fake/whisper.inst" \
+        FAKE_CADDY_LOG="$fake/caddy.inst" FAKE_UV_ENV="$fake/uv.env.inst" \
+        "$sys/server/start-xr-claw-services.sh" --wifi > "$fake/out.inst" 2>&1 &
+    pid=$!
+    for i in $(seq 40); do
+        grep -q 'The XR Claw Server is up' "$fake/out.inst" 2>/dev/null && break
+        kill -0 "$pid" 2>/dev/null || break
+        sleep 0.25
+    done
+    kill -TERM "$pid" 2>/dev/null; wait "$pid" 2>/dev/null
+    grep -q 'The XR Claw Server is up' "$fake/out.inst" &&
+        grep -qxF "$sys_real/models/ggml-large-v3-turbo-q5_0.bin" "$fake/whisper.inst" &&
+        grep -qxF "$sys_real/models/ggml-silero-v5.1.2.bin" "$fake/whisper.inst" &&
+        grep -qxF "XDG_DATA_HOME=$sys_real/data/tls" "$fake/caddy.inst" &&
+        grep -qxF "XRCLAW_WHISPER_TOKEN=shared-tok-437" "$fake/caddy.inst" &&
+        [ "$(stat -f %Lp "$sys_real/data/tls" 2>/dev/null)" = 770 ] &&
+        [ "$(stat -f %Lp "$sys_real/data/tls/Caddyfile" 2>/dev/null)" = 660 ] &&
+        grep -qxF "HF_HOME=$sys_real/cache/huggingface" "$fake/uv.env.inst" &&
+        grep -qxF "XRCLAW_ECAPA_CACHE=$sys_real/cache/xrclaw-ecapa" "$fake/uv.env.inst" &&
+        grep -qxF "UV_CACHE_DIR=$sys_real/cache/uv/cache" "$fake/uv.env.inst" &&
+        grep -qxF "UV_PYTHON_INSTALL_DIR=$sys_real/cache/uv/python" "$fake/uv.env.inst" &&
+        grep -qxF "XRCLAW_CONFIG_DIR=$sys_real/config" "$fake/uv.env.inst" &&
+        grep -qxF "XRCLAW_DATA_DIR=$sys_real/data" "$fake/uv.env.inst" &&
+        [ ! -e "$home2/.xrclaw" ]
+}
+dev_checkout_stays_isolated_when_machine_install_exists() {
+    echo 192.168.1.42 > "$fake/wifi_ip"
+    rm -f "$fake/whisper.dev" "$fake/caddy.dev"
+    ( export OPENCLAW_GATEWAY_TOKEN=dev-tok XRCLAW_SYSTEM_DIR="$fake/sys" \
+             FAKE_WHISPER_ARGS="$fake/whisper.dev" FAKE_CADDY_LOG="$fake/caddy.dev"
+      run_until_ready devisol --wifi ) || return 1
+    grep -qxF "$fake/home/models/ggml-large-v3-turbo-q5_0.bin" "$fake/whisper.dev" &&
+        grep -qxF "XDG_DATA_HOME=$fake/home/.xrclaw/tls" "$fake/caddy.dev"
 }
 
 pass=0 fail=0
@@ -319,7 +526,7 @@ check "A start beside autostart is refused and names how to stop it" refuses_bes
 check "--voiceprints <path> is passed to the voice analysis server" voiceprints_reach_the_voice_server
 check "Without --voiceprints the voice analysis server keeps its default" no_voiceprints_by_default
 check "--voiceprints without a path is a usage error" rejects_voiceprints_without_a_path
-check "The tunnel goes to the gateway named by OPENCLAW_GATEWAY_SSH" tunnels_to_the_configured_gateway
+check "The tunnel goes to the gateway named by OPENCLAW_SSH" tunnels_to_the_configured_gateway
 check "Without a gateway target the script stops and names the setting" stops_without_a_gateway_target
 check "A server that exits is restarted" restarts_an_exited_server
 check "A silent server is restarted, alone" restarts_a_silent_server
@@ -330,5 +537,17 @@ check "Without SSH the Multipass VM is restarted" restarts_the_vm_without_ssh
 check "A failing restart command leaves the VM alone" keeps_the_vm_when_ssh_works
 check "TERM stops the script during a VM restart" stops_during_a_vm_restart
 check "A stopped VM is started only when it was the SSH target" starts_a_recorded_stopped_vm
+check "A held Gateway is not restarted" skips_a_held_gateway
+check "A held VM is not restarted, and keeps the Gateway down" skips_a_held_vm
+check "A fresh start clears the held markers" clears_held_markers_on_start
+check "Wi-Fi mode binds all four backends strictly to loopback" wifi_mode_binds_backends_to_loopback_only
+check "Wi-Fi mode runs Caddy with isolated TLS dir and all four routes" wifi_mode_runs_caddy_with_tls_dir_and_routes
+check "Wi-Fi mode respects XRCLAW_HTTPS_PORT and XRCLAW_TLS_DIR" wifi_mode_respects_custom_https_port_and_tls_dir
+check "Cable mode starts no Caddy" cable_mode_starts_no_caddy
+check "Wi-Fi mode fails cleanly when Caddy is missing" wifi_mode_fails_without_caddy
+check "An exited Caddy is restarted" restarts_an_exited_caddy
+check "A Wi-Fi IP change regenerates the Caddyfile and restarts Caddy" reloads_caddy_when_wifi_ip_changes
+check "An installed copy uses machine-wide models, config, data, caches, and 770/660 TLS" installed_copy_uses_machine_wide_paths_and_group_writable_tls
+check "A dev checkout stays isolated even when a machine-wide install exists" dev_checkout_stays_isolated_when_machine_install_exists
 echo "$pass passed, $fail failed"
 [ $fail = 0 ]

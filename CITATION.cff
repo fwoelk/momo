@@ -23,4 +23,13 @@ preferred-citation:
       given-names: Susanne
     - family-names: Lukosch
       given-names: Stephan
-  collection-title: "IEEE International Conference on Artificial Intelligence and Virtual Reality (AIVR 2027)"
+  collection-title: "The Fourth International Conference on Artificial Intelligence and Immersive Virtual Reality (AIVR 2027)"
+  publisher:
+    name: "IARIA Press"
+  conference:
+    name: "AIVR 2027"
+    city: Barcelona
+    country: ES
+    date-start: 2027-03-07
+    date-end: 2027-03-11
+    website: "https://www.iaria.org/conferences2027/CfPAIVR27.html"

@@ -232,23 +232,6 @@
                 </ui:VisualElement>
                 <ui:Label name="State" class="text--wrapped text--dim" tooltip="Says why the timeline is paused: the microphone is muted or missing, or the app is in text mode." picking-mode="Position" />
             </ui:VisualElement>
-            <ui:VisualElement name="Numbers" class="section section--stack" picking-mode="Ignore">
-                <ui:Label name="Title" class="section__title" text="Numbers" picking-mode="Ignore" />
-                <ui:Label name="Body" class="text--wrapped" tooltip="The speech threshold and the background noise level now, and how many frames of the background noise detection window are digital silence." picking-mode="Position" />
-            </ui:VisualElement>
-            <ui:VisualElement name="Microphone" class="section section--stack" picking-mode="Ignore">
-                <ui:Label name="Title" class="section__title" text="Microphone" picking-mode="Ignore" />
-                <ui:VisualElement name="Controls" class="mic-controls" picking-mode="Ignore">
-                    <ui:VisualElement name="AutoReopen" class="checkbox" tooltip="Automatically reopens the microphone after 2 s with no samples. Turn off to test manual resets; headset sleep/wake still reopens the microphone." picking-mode="Position">
-                        <ui:VisualElement name="Box" class="checkbox__box" picking-mode="Ignore">
-                            <ui:VisualElement name="Checkmark" class="checkbox__checkmark" picking-mode="Ignore" />
-                        </ui:VisualElement>
-                        <ui:Label name="Label" class="checkbox__label" text="Automatic reopen" picking-mode="Ignore" />
-                    </ui:VisualElement>
-                    <ui:Label name="Reopen" class="mic-button" text="Reopen (0.5 s)" tooltip="Closes the microphone, waits 0.5 s for the OS to release the stream, and opens it again." picking-mode="Position" />
-                    <ui:Label name="ResetAudio" class="mic-button" text="Reset audio sys" tooltip="Closes the microphone, stops active speech and replay audio, resets Unity's audio subsystem, waits 0.5 s, and reopens the microphone." picking-mode="Position" />
-                </ui:VisualElement>
-            </ui:VisualElement>
             <ui:VisualElement name="Utterances" class="section section--stack" picking-mode="Ignore">
                 <ui:Label name="Title" class="section__title" text="Last utterances" picking-mode="Ignore" />
                 <ui:VisualElement name="Row0" class="utterance" tooltip="An utterance as it was sent to speech recognition: its number, the start of the transcript ([empty]: nothing recognised), when it was said, how long, how it ended (pause, or cut at the longest length) and its level." picking-mode="Position">
@@ -291,6 +274,37 @@
                     <ui:Label name="Title" class="utterance__title" picking-mode="Ignore" />
                     <ui:Label name="Detail" class="utterance__detail" picking-mode="Ignore" />
                 </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="Pause" class="section section--stack" picking-mode="Ignore">
+                <ui:VisualElement name="Head" class="pause-head" picking-mode="Ignore">
+                    <ui:Label name="Title" class="section__title pause-title" text="Utterance ends after silence of" picking-mode="Ignore" />
+                    <ui:Label name="Value" class="slider-row__value pause-value" text="–" picking-mode="Ignore" />
+                    <ui:Label name="Reset" class="pause-reset" text="↺" tooltip="Back to 1 s" picking-mode="Position" />
+                </ui:VisualElement>
+                <ui:VisualElement name="SliderRow" class="slider-row" tooltip="How long you have to be silent until Momo takes what you said. Shorter: she answers sooner, but may cut you off. Default 1 s." picking-mode="Position">
+                    <ui:Slider name="Slider" class="slider" low-value="0.25" high-value="3" />
+                </ui:VisualElement>
+                <ui:VisualElement name="Ends" class="pause-ends" picking-mode="Ignore">
+                    <ui:Label name="Min" class="text--dim" text="0.25 s" picking-mode="Ignore" />
+                    <ui:Label name="Max" class="text--dim" text="3 s" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="Microphone" class="section section--stack" picking-mode="Ignore">
+                <ui:Label name="Title" class="section__title" text="Microphone" picking-mode="Ignore" />
+                <ui:VisualElement name="Controls" class="mic-controls" picking-mode="Ignore">
+                    <ui:VisualElement name="AutoReopen" class="checkbox" tooltip="Automatically reopens the microphone after 2 s with no samples. Turn off to test manual resets; headset sleep/wake still reopens the microphone." picking-mode="Position">
+                        <ui:VisualElement name="Box" class="checkbox__box" picking-mode="Ignore">
+                            <ui:VisualElement name="Checkmark" class="checkbox__checkmark" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:Label name="Label" class="checkbox__label" text="Automatic reopen" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:Label name="Reopen" class="mic-button" text="Reopen (0.5 s)" tooltip="Closes the microphone, waits 0.5 s for the OS to release the stream, and opens it again." picking-mode="Position" />
+                    <ui:Label name="ResetAudio" class="mic-button" text="Reset audio sys" tooltip="Closes the microphone, stops active speech and replay audio, resets Unity's audio subsystem, waits 0.5 s, and reopens the microphone." picking-mode="Position" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="Numbers" class="section section--stack" picking-mode="Ignore">
+                <ui:Label name="Title" class="section__title" text="Numbers" picking-mode="Ignore" />
+                <ui:Label name="Body" class="text--wrapped" tooltip="The speech threshold and the background noise level now, and how many frames of the background noise detection window are digital silence." picking-mode="Position" />
             </ui:VisualElement>
             </ui:ScrollView>
             <!-- The Affect tab (#281): a fixed top (the PAD cube's card, the Emotional reaction switch and the trajectory chart) over the

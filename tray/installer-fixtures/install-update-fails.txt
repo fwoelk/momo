@@ -1,0 +1,35 @@
+XR Claw Installer v1.3.0
+
+XR Claw v1.2.3 is installed there: this replaces it with v1.3.0.
+Your virtual machine openclaw, Momo's memory, the token and your voiceprints are kept.
+
+@@ step 3 start Install prerequisites
+
+== Install prerequisites
+@@ step 3 already done
+@@ step 4 start Update XR Claw
+
+== Update XR Claw
+@@ step 4 part Copy XR Claw to Applications
+@@ step 4 part Shared folders in /Library/Application Support/XRClaw
+XR Claw v1.3.0 is in /Library/Application Support/XRClaw/server.
+@@ step 4 done
+@@ step 5 start Snapshot the OpenClaw VM
+
+== Snapshot the OpenClaw VM
+@@ step 5 part Stop the VM
+@@ step 5 part Take a snapshot (replaces the previous one)
+@@ step 5 part Start the VM
+@@ step 5 part SSH access from this account
+@@ step 5 done
+@@ step 6 start Update OpenClaw in the VM
+
+== Update OpenClaw in the VM
+A warning about an untested system is expected here.
+
+The update of OpenClaw failed (exit status 1): the VM goes back to its snapshot from step 5.
+
+XR Claw Installer: OpenClaw’s update did not finish. The VM went back to its snapshot from step 5, so OpenClaw and Momo’s memory are as before.
+@@ step 6 failed OpenClaw’s update did not finish. The VM went back to its snapshot from step 5, so OpenClaw and Momo’s memory are as before.
+
+The setup is not done. Fix what is named above, then run the installer again: it keeps what is done and goes on.

@@ -1,99 +1,110 @@
 # XR Claw OpenClaw Server package
 
-Configures an installed OpenClaw as the OpenClaw Server for XR Claw: the `xrclaw` plugin, the persona core of the agent Momo and a sandbox for its tools. Momo is installed twice, as in ADR 0026 of XR Claw: `xrclaw` for the demo environment (demo builds of the headset app) and `xrclaw-dev` for development (the Unity Editor and dev builds), each with its own workspace and memory, sharing the model, the plugin and the sandbox. `install.sh` sets all of it up as a systemd user service of the user who runs it. The OpenClaw Server listens on **loopback only**; the XR Claw Server reaches it over an SSH tunnel.
+Turns an installed OpenClaw into the OpenClaw Server for XR Claw: the `xrclaw` plugin, the persona core of the agent Momo, and a sandbox for its tools. `install.sh` sets it up as a systemd user service listening on **loopback only**; the XR Claw Server reaches it over an SSH tunnel.
 
-Not part of this package: speech-to-text (Whisper), text-to-speech and the voice analysis server. They run on the XR Claw Server; see `docs/operations/` of XR Claw. You also provide the language model.
+Momo is installed twice (ADR 0026 of XR Claw), each with its own workspace and memory, sharing model, plugin and sandbox:
+
+| Agent | For |
+| --- | --- |
+| `xrclaw` | demo: release builds of the headset app |
+| `xrclaw-dev` | development: the Unity Editor and dev builds |
+
+Not included: speech-to-text, text-to-speech and voice analysis (they run on the XR Claw Server, see `docs/operations/` of XR Claw), and the language model, which you provide.
 
 ## Requirements
 
-- Ubuntu 24.04 or newer, x86_64 (other systems only get a warning, they are untested), 3 GB of free disk, internet access for the install.
-- OpenClaw 2026.10.10, installed by the user who runs `install.sh`: `curl -fsSL https://openclaw.ai/install.sh | bash -s -- --version 2026.10.10 --no-prompt --no-onboard`.
-- **Rootless** Podman (`sudo apt install podman`).
-- SSH access for the XR Claw Server to that user.
-- An API key or endpoint for a model (see below).
+- Ubuntu 24.04 or newer, x86_64 (others get a warning and are untested), 3 GB free disk, internet during the install.
+- OpenClaw 2026.10.10, installed by the user who will run `install.sh`:
+  `curl -fsSL https://openclaw.ai/install.sh | bash -s -- --version 2026.10.10 --no-prompt --no-onboard`
+- **Rootless** Podman: `sudo apt install podman`.
+- SSH access to that user for the XR Claw Server.
+- A model endpoint with tool calling.
 
 ## Install
 
 ```sh
 tar -xzf xr-claw-openclaw-server-<version>.tar.gz && cd xr-claw-openclaw-server-<version>
-./install.sh                          # asks for what the environment does not give
+./install.sh            # as the user who installed OpenClaw, not root
 ```
 
-Run it as the user who installed OpenClaw, not as root. It checks the OpenClaw version, the free disk and Podman, turns lingering on, asks for the model endpoint's base URL and API key unless the environment has them (below), detects the endpoint's type from what it answers, and offers the endpoint's models as a numbered list. When the endpoint cannot be used, it says why and asks for URL and key again. A config that already has other settings keeps them; the script adds the two agents and what else is missing, and refuses a config that listens beyond loopback.
+It checks OpenClaw, disk and Podman, turns on lingering, asks for the model endpoint (unless the environment gives it, below), detects the endpoint's type, and lists its models; when the endpoint cannot be used it says why and asks for URL and key again. An existing config keeps its other settings; the script adds the two agents and what is missing, and refuses a config that listens beyond loopback.
 
-Its last step is a probe: a chat request to each agent, `xrclaw` and `xrclaw-dev`, on `127.0.0.1:18789`. It always ends with one message: `Installation successful` and the commands to run on the laptop; or `Installation failed`, the cause or the step that failed, and what to do. After a fix, run it again: it keeps what is done.
+It ends with a chat probe of both agents on `127.0.0.1:18789`, and one verdict: `Installation successful` with the commands to run on the Mac, or `Installation failed` with the cause and what to do. Run it again after a fix: it keeps what is done (except a new config whose agents never answered: then it asks for endpoint and model again).
 
 ### Model endpoint
 
-| Variable | Holds | Used when it is not set |
-|---|---|---|
-| `XRCLAW_MODEL_URL` | the base URL, e.g. `https://host/v1`, `http://host:11434`, `https://host/anthropic` | `OPENAI_BASE_URL`, then `OLLAMA_HOST`, then `https://api.anthropic.com` when `ANTHROPIC_API_KEY` is set |
-| `XRCLAW_MODEL_API_KEY` | its API key (none for Ollama) | `OPENAI_API_KEY` with `OPENAI_BASE_URL`, `ANTHROPIC_API_KEY` with `api.anthropic.com` |
-| `XRCLAW_MODEL` | the model, as the installer lists it: `ollama/<model>`, `anthropic/<model>` (api.anthropic.com), `site/<model>` (any other endpoint) | asked for on a terminal |
+| Variable | Holds | Falls back to |
+| --- | --- | --- |
+| `XRCLAW_MODEL_URL` | base URL: `https://host/v1`, `http://host:11434`, `https://host/anthropic` | `OPENAI_BASE_URL`, then `OLLAMA_HOST`, then `https://api.anthropic.com` if `ANTHROPIC_API_KEY` is set |
+| `XRCLAW_MODEL_API_KEY` | its key (none for Ollama) | `OPENAI_API_KEY` with `OPENAI_BASE_URL`; `ANTHROPIC_API_KEY` with api.anthropic.com |
+| `XRCLAW_MODEL` | `ollama/<model>`, `anthropic/<model>` (api.anthropic.com), or `site/<model>` (any other endpoint) | asked on a terminal |
 
-The script prints which variable a value came from, never the value. Without a terminal, all three must be set (the key only for an endpoint that needs one).
+The script prints which variable a value came from, never the value. Without a terminal all three must be set (the key only where needed). Modes that change nothing, used by the XR Claw Installer: `--ask-model` asks, checks and writes the three variables to file descriptor 3; `--has-model` succeeds when a run would keep the existing model; `--list-models` and `--show-model` (see the header of `install.sh`).
 
-The endpoint's type comes from what it answers:
-
-| Type | Recognised by | Configured as |
-|---|---|---|
-| Ollama | an answer on `/api/tags` | provider `ollama`, the native URL (a `/v1` typed is dropped: tool calls break on it) |
-| Anthropic | a model list of the Anthropic API at `api.anthropic.com` | OpenClaw's own provider `anthropic` |
-| Anthropic-compatible | a model list of the Anthropic API elsewhere, e.g. a third-party inference provider | provider `site`, `api: anthropic-messages` |
-| OpenAI-compatible | a model list of the OpenAI API (`/models`) | provider `site`, `api: openai-completions` |
+| Endpoint type | Recognised by | Configured as |
+| --- | --- | --- |
+| Ollama | an answer on `/api/tags` | provider `ollama`, native URL (a typed `/v1` is dropped: tool calls break on it) |
+| Anthropic | Anthropic model list at api.anthropic.com | OpenClaw's provider `anthropic` |
+| Anthropic-compatible | Anthropic model list elsewhere | provider `site`, `api: anthropic-messages` |
+| OpenAI-compatible | OpenAI model list (`/models`) | provider `site`, `api: openai-completions` |
 
 ### Model settings
 
-Optional, read from the environment; the defaults give what an unattended install did before.
+Optional, from the environment:
 
 | Variable | Holds | Default |
-|---|---|---|
-| `XRCLAW_THINKING` | the thinking level of both agents: `off`, `minimal`, `low`, `medium`, `high`, `xhigh`, `adaptive`, `max` or `ultra` | `off` |
-| `XRCLAW_MODEL_FALLBACKS` | models to try when the model fails, as `XRCLAW_MODEL` (`site/<model>`), comma separated, from the same endpoint | none: one failure of the provider ends the turn |
-| `XRCLAW_CRON_TZ` | the timezone of the nightly compaction (below), an IANA name such as `Europe/Berlin` | the timezone of the OpenClaw Server |
+| --- | --- | --- |
+| `XRCLAW_THINKING` | thinking level of both agents: `off`, `minimal`, `low`, `medium`, `high`, `xhigh`, `adaptive`, `max`, `ultra` | `off` |
+| `XRCLAW_MODEL_FALLBACKS` | comma-separated models from the same endpoint (`site/<model>`) to try when the model fails | none: one provider failure ends the turn |
+| `XRCLAW_CRON_TZ` | IANA timezone of the nightly compaction | the server's |
 
-For a provider `site` (an Anthropic- or OpenAI-compatible endpoint) the installer writes into the model's entry what the endpoint's model list reports: `reasoning` and `input` (images) from the `capabilities` of an Anthropic-style list, `contextWindow` from `max_input_tokens` or `context_length`, `maxTokens` from `max_tokens`. What the list does not report stays out, so OpenClaw's defaults apply, and the installer names those fields; set them by hand in `models.providers.site.models` of `~/.openclaw/openclaw.json` when the defaults do not fit the model (a model that thinks but is listed without `reasoning` does not expose its thinking). For a model that thinks it also sets `agents.defaults.models.<model>.params.thinking` to `XRCLAW_THINKING`. Ollama and the Anthropic API are described by OpenClaw itself (it discovers an Ollama model's capabilities from `/api/show`), so the installer writes no model entry for them. Fallbacks from another provider (`agents.entries.<agent>.model.fallbacks`, a list of `<provider>/<model>`), a `reasoningDefault` (`stream` on ours), a different per-model `params.thinking` (`low` for DeepSeek on ours) and the memory search of our own OpenClaw Server are site tuning: add them to `~/.openclaw/openclaw.json` yourself.
+**For a `site` provider** the installer writes into the model entry what the endpoint's list reports: `reasoning` and `input` (images) from Anthropic-style `capabilities` or SAIA-style `input`/`output`, `contextWindow` from `max_input_tokens` or `context_length`, `maxTokens` from `max_tokens`. It names the fields the list lacks; set those by hand in `models.providers.site.models` of `~/.openclaw/openclaw.json` if OpenClaw's defaults do not fit (a thinking model listed without `reasoning` hides its thinking). A thinking model also gets `agents.defaults.models.<model>.params.thinking` = `XRCLAW_THINKING`; fallbacks get entries of their own.
+
+**Turning reasoning off.** With thinking `off`, OpenClaw sends no reasoning field to an OpenAI-compatible endpoint, and many models then reason anyway. So the installer probes each model with three short requests and declares the switch that works: `compat.reasoningEffortMap` `off: "none"`, or `compat.thinkingFormat: "qwen-chat-template"`. Where nothing turns it off, it takes the lowest effort that clearly reasons less (`off: "low"`, e.g. SAIA's Mistral Large 4 and GLM-5.3) and says so. A model that reasons unasked gets `reasoning: true`; one that nothing lowers is named.
+
+Ollama and the Anthropic API describe themselves to OpenClaw (Ollama via `/api/show`), so no model entry is written. Site tuning stays yours in `~/.openclaw/openclaw.json`: fallbacks from another provider (`agents.entries.<agent>.model.fallbacks`), `reasoningDefault` (`stream` on ours), per-model `params.thinking` (`low` for DeepSeek on ours), memory search.
+
+Keys go to `~/.openclaw/.env` (mode 600), never into the config. The persona was built and demonstrated with DeepSeek V4.1 Flash behind an OpenAI-compatible endpoint; another model changes tone and speed. Change it later: `openclaw config set agents.entries.xrclaw.model.primary <provider/model>`.
 
 ### Nightly compaction
 
-For each agent the installer adds the cron job `<agent>-session-nightly-compact`, at 03:00, which runs `~/.openclaw/xrclaw/compact-session.sh <agent>` (a copy of the package's script) to compact the session of the XR Claw client (`agent:<agent>:openai-user:xrclaw`), so it does not grow without bound. A re-run replaces the job (its declaration key is `xrclaw-compact-<agent>`) and the script. A session that is already compacted, or that does not exist yet, is no failure. The installer ends with the list of the cron jobs. OpenClaw adds the heartbeat and, with the `memory-core` plugin, the job `Memory Dreaming Promotion` itself; a backup job (`openclaw backup git create --repository <path> --all`) is up to the site.
-
-Keys go to `~/.openclaw/.env` (mode 600), never into the config. The persona was developed and demonstrated with DeepSeek V4.1 Flash behind an OpenAI-compatible endpoint; the agent needs a model with tool calling, and another model changes its tone and speed. Change the model later with `openclaw config set agents.entries.xrclaw.model.primary <provider/model>`.
+Each agent gets the cron job `<agent>-session-nightly-compact` at 03:00, which runs `~/.openclaw/xrclaw/compact-session.sh <agent>` on the XR Claw client's session (`agent:<agent>:openai-user:xrclaw`) so it does not grow without bound. A session already compacted, or not yet existing, is no failure. A re-run replaces job (key `xrclaw-compact-<agent>`) and script; the installer ends by listing all cron jobs. OpenClaw adds its heartbeat and, with `memory-core`, `Memory Dreaming Promotion`. Backups (`openclaw backup git create --repository <path> --all`) are up to you.
 
 ## Connect XR Claw
 
-The XR Claw client never connects to the OpenClaw Server directly. On the laptop that runs the XR Claw Server (`start-xr-claw-services.sh`):
+The client never connects directly. On the Mac running the XR Claw Server:
 
-1. Test the SSH tunnel with the two commands the installer printed.
-2. Set the target once: `<user>@<OpenClaw Server>`, or `<user>@<OpenClaw Server>:<port>` for another SSH port, in the environment variable `OPENCLAW_GATEWAY_SSH` or as the one line of `UserSettings/OpenClawGatewaySsh.txt`. There is no default.
-3. Put the OpenClaw Server's token in `UserSettings/OpenClawToken.txt` (or `OPENCLAW_GATEWAY_TOKEN`). The installer prints the command that reads it from the server, not the token.
-4. Run `./start-xr-claw-services.sh` (cable mode) or `./start-xr-claw-services.sh --wifi` (headset over Wi-Fi). It opens the tunnel to port 18789.
+1. Test the tunnel with the two commands the installer printed (they use `<user>@<server name>`, or `OPENCLAW_SSH` if set during the install).
+2. Set the SSH target and the token as in [Connecting](../docs/operations/openclaw-server.md#connecting). The installer prints the command that reads the token, not the token.
+3. Run `./start-xr-claw-services.sh` (cable mode) or `--wifi`. It opens the tunnel to port 18789.
 
-The printed commands use `<user>@<the server's name>`, or the target in `OPENCLAW_GATEWAY_SSH` when it is set while the installer runs.
-
-Do not open port 18789 to the network and do not put the OpenClaw Server behind a public proxy: the token is the only protection of an agent that runs tools.
+> [!CAUTION]
+> Never open port 18789 to the network or put it behind a public proxy: the token is the only protection of an agent that runs tools.
 
 ## What leaves the OpenClaw Server
 
-- The agent's prompts and replies go to your model provider.
-- The agent's web search (`tools.web.search`, provider `parallel-free`) sends search terms to a third party. To turn it off: `openclaw config set tools.web.search.enabled false --strict-json`.
-- Sandboxed tools run in a rootless container with all capabilities dropped, a read-only root file system and no access to the workspace, but with `network: bridge`: they can reach the OpenClaw Server's network and the internet, as the agent narrates web lookups. For a stricter setup set `agents.entries.xrclaw.sandbox.docker.network` to `none`; web lookups then fail. Block the container's access to your internal network at the firewall in either case.
-- `tools.elevated` (exec outside the sandbox) is off. Keep it off.
+| What | To | Change it |
+| --- | --- | --- |
+| prompts and replies | your model provider | — |
+| search terms (`tools.web.search`, provider `parallel-free`) | a third party | `openclaw config set tools.web.search.enabled false --strict-json` |
+| sandboxed tools' traffic (`network: bridge`) | the server's network and the internet | `agents.entries.xrclaw.sandbox.docker.network` = `none` (web lookups then fail) |
+
+The sandbox is rootless, drops all capabilities, has a read-only root and no access to the workspace. Block its access to your internal network at the firewall either way. `tools.elevated` (exec outside the sandbox) is off: keep it off.
 
 ## Update and operate
 
-- Update: unpack the new tarball and run `install.sh` again. It needs no provider settings then. It upgrades the plugin and the persona core and keeps the config, the token, the provider keys and the files Momo owns (`self/SOUL.md`, `MEMORY.md`, `USER.md`, `memory/`). Only the agents' tool allowlists follow the new plugin, so a tool it adds is allowed, and settings of the new template that the config lacks are added. A change made to `SOUL.md`, `IDENTITY.md` or `AGENTS.md` in the workspace is committed to the workspace's git history first, then replaced.
-- The package needs the OpenClaw version in `OPENCLAW_VERSION` of `install.sh`; the script does not install or update OpenClaw.
-- Logs: `journalctl --user -u openclaw-gateway -f`. Health: `openclaw doctor`.
-- Config: `~/.openclaw/openclaw.json` (mode 600). Check it with `openclaw config validate`.
+- **Update**: unpack the new tarball and run `install.sh` again; no provider settings needed. It upgrades plugin and persona and keeps config, token, keys and Momo's own files (`self/SOUL.md`, `MEMORY.md`, `USER.md`, `memory/`). Tool allowlists follow the new plugin; template settings the config lacks are added. Local edits to `SOUL.md`, `IDENTITY.md` or `AGENTS.md` are committed to the workspace's git history, then replaced.
+- **OpenClaw version**: must match `OPENCLAW_VERSION` in `install.sh`; the script never installs or updates OpenClaw.
+- **Logs**: `journalctl --user -u openclaw-gateway -f`. **Health**: `openclaw doctor`.
+- **Config**: `~/.openclaw/openclaw.json` (mode 600); check with `openclaw config validate`.
 
 ## Files
 
 | File | Purpose |
-|---|---|
+| --- | --- |
 | `install.sh` | the installer |
-| `compact-session.sh` | the script of the nightly compaction job, copied to `~/.openclaw/xrclaw/` |
-| `openclaw.template.json` | the config the installer fills in and applies once, on a new install |
-| `workspace.gitignore` | `.gitignore` of the agent's workspace (memory and notes stay out of git) |
-| `openclaw-plugin/` | the `xrclaw` OpenClaw plugin: tools and HTTP routes for XR Claw |
-| `agent/` | the persona core of the agent: `SOUL.md`, `IDENTITY.md`, `AGENTS.md`, `skills/` (installed into both workspaces) |
+| `compact-session.sh` | the nightly compaction, copied to `~/.openclaw/xrclaw/` |
+| `openclaw.template.json` | the config filled in and applied once, on a new install |
+| `workspace.gitignore` | keeps memory and notes out of the workspace's git |
+| `openclaw-plugin/` | the `xrclaw` plugin: tools and HTTP routes |
+| `agent/` | the persona core: `SOUL.md`, `IDENTITY.md`, `AGENTS.md`, `skills/` (installed into both workspaces) |

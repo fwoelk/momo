@@ -80,7 +80,7 @@ else
     SOURCE="working tree"
 fi
 
-if ! ssh -S "$SOCKET" -O check "$OPENCLAW_GATEWAY_SSH" 2>/dev/null; then
+if ! ssh -S "$SOCKET" -O check "$OPENCLAW_SSH" 2>/dev/null; then
     echo "No SSH tunnel to the OpenClaw Server: run ./start-xr-claw-services.sh first." >&2
     exit 1
 fi
@@ -97,7 +97,7 @@ if [ -x "$REPO/tools/openclaw-server.sh" ]; then
     esac
 fi
 
-tar -C "$SRC/agent" -cf - $FILES | ssh -S "$SOCKET" "$OPENCLAW_GATEWAY_SSH" "
+tar -C "$SRC/agent" -cf - $FILES | ssh -S "$SOCKET" "$OPENCLAW_SSH" "
     set -e
     if [ ! -d '$WORKSPACE/.git' ]; then
         mkdir -p '$WORKSPACE'
@@ -132,7 +132,7 @@ tar -C "$SRC/agent" -cf - $FILES | ssh -S "$SOCKET" "$OPENCLAW_GATEWAY_SSH" "
 "
 
 if [ $PLUGIN = 1 ]; then
-    tar -C "$SRC/openclaw-plugin" --exclude node_modules --exclude dist -cf - . | ssh -S "$SOCKET" "$OPENCLAW_GATEWAY_SSH" "
+    tar -C "$SRC/openclaw-plugin" --exclude node_modules --exclude dist -cf - . | ssh -S "$SOCKET" "$OPENCLAW_SSH" "
         set -e
         export PATH=\"\$HOME/.npm-global/bin:\$PATH\"
         mkdir -p '$PLUGIN_DIR'

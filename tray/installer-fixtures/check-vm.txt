@@ -1,0 +1,21 @@
+XR Claw Installer v1.2.3
+@@ step 1 start System check
+
+== System check
+@@ step 1 part macOS version
+@@ step 1 result ok macOS 15.2 on Apple silicon
+@@ step 1 part An administrator account
+@@ step 1 result ok felix is an administrator
+@@ step 1 part Homebrew
+@@ step 1 result ok Homebrew
+@@ step 1 part Free disk space
+@@ step 1 result ok 102 GB of disk space free
+@@ step 1 part Internet connection
+@@ step 1 result ok Internet connection
+@@ step 1 part Existing installation and VM
+@@ installed vm Running
+@@ installed release Ubuntu 24.04 LTS
+@@ installed openclaw OpenClaw 2026.10.10
+@@ step 1 result ok A VM openclaw, and no XR Claw installation
+@@ step 1 done
+@@ existing vm

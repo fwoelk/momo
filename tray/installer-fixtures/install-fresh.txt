@@ -1,0 +1,45 @@
+XR Claw Installer v1.2.3
+
+@@ step 3 start Install prerequisites
+
+== Install prerequisites
+@@ step 3 part multipass
+Installing multipass asks for your password: it adds a system service.
+@@ step 3 part android-platform-tools
+@@ step 3 part whisper-cpp
+@@ step 3 part uv
+@@ step 3 part caddy
+@@ step 3 done
+@@ step 4 start Install XR Claw
+
+== Install XR Claw
+@@ step 4 part Copy XR Claw to Applications
+@@ step 4 part Shared folders in /Library/Application Support/XRClaw
+@@ step 4 part Autostart for every account
+XR Claw v1.2.3 is in /Library/Application Support/XRClaw/server.
+@@ step 4 done
+@@ step 5 start Create OpenClaw VM
+
+== Create OpenClaw VM
+@@ step 5 part Create the VM
+@@ step 5 part Update Ubuntu in the VM
+@@ step 5 part SSH access from this account
+@@ step 5 done
+@@ step 6 start Install OpenClaw in the VM
+
+== Install OpenClaw in the VM
+A warning about an untested system is expected here.
+@@ step 6 done
+@@ step 7 start Download speech models
+
+== Download speech models
+@@ step 7 done
+@@ step 8 start Start the XR Claw Server
+
+== Start the XR Claw Server
+The first start downloads more models: the check can take many minutes.
+@@ step 8 done
+
+XR Claw v1.2.3 is set up. Both servers answer, and the XR Claw Server runs in the background.
+@@ step 9 skipped
+To install the XR Claw client on a headset later, in Terminal: cd "/Library/Application Support/XRClaw/server" && bash install-xr-claw-headset.sh --wait

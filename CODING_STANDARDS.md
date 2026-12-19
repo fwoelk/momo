@@ -34,6 +34,11 @@ Rules for reviewing a change to XR Claw. Each one is a judgement call on the dif
 
 - The README covers setup and an overview of each part, and points to the class that holds the details. The details of behaviour (texts the user sees, defaults, timings, thresholds) live in that class's `/// <summary>`. A passage in the README, `docs/agents/` or `docs/developers/` that restates such a detail is a finding: it points to the class instead. `docs/users/`, `docs/operations/` and `CHANGELOG.md` may state it, since their readers don't open the code, and so may the table of the settings file in `docs/agents/headset-deploy.md`.
 - A change to behaviour that the README, `docs/` or a class summary describes updates that passage in the same change. Search the README, `docs/` and the summaries for the classes and the visible texts the diff touches; a passage that no longer matches the code is a finding.
+- Every fact in the docs is checked against its source, not against older docs: a label or hint against the UXML, a default against the class, a path against `tools/xrclaw-paths.sh`, a flag against the script. Where an installation and a clone differ (paths, token, SSH target), the docs say which one they mean.
+- Pages for people (README, `CONTRIBUTING.md`, `docs/Installation.md`, `docs/users/`, `docs/operations/`, `docs/developers/`, the package READMEs) are written for a human who uses or changes XR Claw, in the track that fits: users, operations or developers. They lead with the task, keep each fact in one page and link to it from the others, and leave out history (what a passage said before belongs in the commit message).
+- Concise: short sentences, no filler, hedging or marketing words, bold only for UI labels and warnings. Options, settings, ports, failures and stored data go in tables; commands in copyable code blocks.
+- Visual: a page about a window shows it as a screenshot (`tools/capture-window.sh`), a flow or structure as a Mermaid diagram that follows the "Diagrams" rules of `AGENTS.md`.
+- `tools/check-docs.sh` checks links, anchors, images, Mermaid diagrams and filler phrases; `tools/check-docs-sync.sh` checks that `docs/users/settings.md` lists every settings tab and `openclaw-plugin/README.md` every plugin tool. A change that adds a tab, a tool or a setting documents it in the same change.
 
 ## User-facing text and logs
 

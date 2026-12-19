@@ -28,7 +28,7 @@ echo "plugin v1" > "$r/openclaw-plugin/package.json"
 echo "src" > "$r/openclaw-plugin/src/index.ts"
 echo "scene" > "$r/Assets/Main.unity"
 printf 'tok-1234567890abcdef\n' > "$r/UserSettings/OpenClawToken.txt"
-printf 'someone@gateway.test\n' > "$r/UserSettings/OpenClawGatewaySsh.txt"
+printf 'someone@gateway.test\n' > "$r/UserSettings/OpenClawSsh.txt"
 printf 'UserSettings/\nnode_modules/\n' > "$r/.gitignore"
 git -C "$r" init -q -b main
 git -C "$r" config user.email "test@example.com"; git -C "$r" config user.name "Test"
@@ -86,7 +86,7 @@ assert "an OpenAI project key in a file: refused" refuses openclaw-server-packag
 assert "a private key in a file: refused" refuses agent/SOUL.md "-----BEGIN OPENSSH ""PRIVATE KEY-----"
 
 # A loopback target (a test container behind a tunnel) is no secret: files may name 127.0.0.1.
-printf 'me@127.0.0.1:2222\n' > "$r/UserSettings/OpenClawGatewaySsh.txt"
+printf 'me@127.0.0.1:2222\n' > "$r/UserSettings/OpenClawSsh.txt"
 echo "listen on 127.0.0.1" >> "$r/agent/SOUL.md"
 assert "a loopback SSH target does not refuse files that name 127.0.0.1" build
 git -C "$r" checkout -q -- agent/SOUL.md

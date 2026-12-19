@@ -1,0 +1,7 @@
+{
+  "name": "xr-claw-tray",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test" },
+  "devDependencies": { "@tauri-apps/cli": "^2" }
+}

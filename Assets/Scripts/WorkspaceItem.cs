@@ -279,26 +279,12 @@ public class WorkspaceItem : MonoBehaviour
         bar.AddComponent<WindowRayPrecision>().Attach(TitleBar.PointsAtZone);
 
         // 4. Grab Handle mounted below TitleBar slot with 0.04m gap (#211); the look of Momo's handle, a collider bigger than the look
-        Handle = new GameObject("Handle").transform;
-        Handle.SetParent(transform, false);
-        var look = Instantiate(Resources.Load<GameObject>("HandleLook"), Handle, false);
-        look.name = "Look";
-        HandleCollider = Handle.gameObject.AddComponent<BoxCollider>();
-        HandleCollider.size = new Vector3(HandleLook.TotalWidth * 1.4f * UiKit.MetersPerPixel, 36f * UiKit.MetersPerPixel, 0.08f);   // 0.168m x 0.054m x 0.08m
-        HandleCollider.center = Vector3.zero;
+        HandleCollider = HandleLook.Mount(transform);
+        Handle = HandleCollider.transform;
         PlaceBelowWindow();
 
         // 5. XRGrabInteractable on root GameObject (where the kinematic Rigidbody lives), grabbed by the handle only
-        GrabInteractable = gameObject.AddComponent<XRGrabInteractable>();
-        GrabInteractable.attachTransform = Handle;
-        GrabInteractable.movementType = XRBaseInteractable.MovementType.Instantaneous;
-        GrabInteractable.throwOnDetach = false;
-        GrabInteractable.forceGravityOnDetach = false;
-        GrabInteractable.colliders.Clear();
-        GrabInteractable.colliders.Add(HandleCollider);
-        // It registered its colliders with the interaction manager when it was added, which may include the window's colliders: again with the handle's only.
-        GrabInteractable.enabled = false;
-        GrabInteractable.enabled = true;
+        GrabInteractable = HandleLook.MakeGrabbable(gameObject, HandleCollider);
         GrabInteractable.hoverEntered.AddListener(OnGrabHoverEntered);
         GrabInteractable.selectEntered.AddListener(OnGrabSelectEntered);
         GrabInteractable.selectExited.AddListener(OnGrabExited);

@@ -1,0 +1,20 @@
+XR Claw Installer v1.2.3
+
+@@ step 3 start Install prerequisites
+
+== Install prerequisites
+@@ step 3 done
+@@ step 4 start Install XR Claw
+
+== Install XR Claw
+@@ step 4 part Copy XR Claw to Applications
+@@ step 4 part Shared folders in /Library/Application Support/XRClaw
+XR Claw v1.2.3 is in /Library/Application Support/XRClaw/server.
+@@ step 4 done
+@@ step 5 start Create OpenClaw VM
+
+== Create OpenClaw VM
+@@ step 5 part Create the VM
+@@ step 5 failed a command failed (exit status 1), see above
+
+The setup is not done. Fix what is named above, then run the installer again: it keeps what is done and goes on.

@@ -1,0 +1,42 @@
+XR Claw Installer v1.3.0
+
+XR Claw v1.2.3 is installed there: this replaces it with v1.3.0.
+Your virtual machine openclaw, Momo's memory, the token and your voiceprints are kept.
+
+@@ step 3 start Install prerequisites
+
+== Install prerequisites
+@@ step 3 already done
+@@ step 4 start Update XR Claw
+
+== Update XR Claw
+@@ step 4 part Copy XR Claw to Applications
+@@ step 4 part Shared folders in /Library/Application Support/XRClaw
+XR Claw v1.3.0 is in /Library/Application Support/XRClaw/server.
+@@ step 4 done
+@@ step 5 start Snapshot the OpenClaw VM
+
+== Snapshot the OpenClaw VM
+@@ step 5 part Stop the VM
+@@ step 5 part Take a snapshot (replaces the previous one)
+@@ step 5 part Start the VM
+@@ step 5 part SSH access from this account
+@@ step 5 done
+@@ step 6 start Update OpenClaw in the VM
+
+== Update OpenClaw in the VM
+A warning about an untested system is expected here.
+@@ step 6 done
+@@ step 7 start Download speech models
+
+== Download speech models
+@@ step 7 done
+@@ step 8 start Start the XR Claw Server
+
+== Start the XR Claw Server
+The first start downloads more models: the check can take many minutes.
+@@ step 8 done
+
+XR Claw v1.3.0 is set up. Both servers answer, and the XR Claw Server runs in the background.
+@@ step 9 skipped
+To install the XR Claw client on a headset later, in Terminal: cd "/Library/Application Support/XRClaw/server" && bash install-xr-claw-headset.sh --wait

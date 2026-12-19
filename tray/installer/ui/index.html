@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Install XR Claw</title>
+<!-- The layout and colours of the approved prototype (#425, #445). -->
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#FFFFFF}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;color:#1D1D1F;-webkit-user-select:none;user-select:none;cursor:default}
+input,select,button{font:inherit}
+button{cursor:pointer}
+.spin{animation:spin 1s linear infinite;transform-origin:50% 50%}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.spin{animation:none}}
+#win{height:100vh;display:flex;flex-direction:column}
+#body{flex:1;display:flex;min-height:0}
+#side{width:300px;flex:none;background:#F4F4F6;border-right:1px solid #E0E0E3;padding:16px 12px;box-sizing:border-box;display:flex;flex-direction:column;gap:10px}
+.heading{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#6E6E73;padding:0 8px}
+#steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+#steps li{display:flex;align-items:center;gap:8px;min-height:30px;padding:0 8px;border-radius:6px}
+#steps li svg{flex:none}
+#steps .lab{flex:1;display:flex;flex-direction:column;padding:4px 0}
+#steps .lab span:first-child{font-size:13px}
+#steps .sub{font-size:11px;color:#6E6E73}
+#steps li.failed{background:#FBE7E6}#steps li.failed .lab span:first-child{color:#B3261E;font-weight:600}
+#steps li.running,#steps li.current{background:#E3ECFB}#steps li.running .lab span:first-child,#steps li.current .lab span:first-child{font-weight:600}
+#steps li.pending .lab span:first-child,#steps li.skipped .lab span:first-child{color:#6E6E73}
+.legend{margin-top:auto;display:flex;gap:6px;align-items:center;padding:0 8px;font-size:11px;color:#6E6E73}
+#main{flex:1;padding:28px 32px;box-sizing:border-box;display:flex;flex-direction:column;gap:16px;min-width:0;min-height:0}
+#screen{display:flex;flex-direction:column;gap:16px;min-height:0}
+#screen.fill{flex:1}
+.head{display:flex;flex-direction:column;gap:6px}
+.eyebrow{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#6E6E73}
+.eyebrow.bad{color:#B3261E}
+h1{margin:0;font-size:22px;font-weight:600}
+p{margin:0;font-size:13px;line-height:1.5;color:#3C3C43;-webkit-user-select:text;user-select:text}
+.parts{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}
+.parts li{display:flex;align-items:center;gap:8px;font-size:13px}
+.parts li.pending{color:#6E6E73}
+.bar{display:flex;flex-direction:column;gap:6px}
+.bar .row{display:flex;justify-content:space-between;font-size:12px;color:#3C3C43}
+.track{height:8px;background:#E5E5EA;border-radius:4px;overflow:hidden}
+.track div{height:100%;background:#0A64D8;border-radius:4px}
+.form{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px 14px;align-items:center;font-size:13px}
+.form label{text-align:right;color:#3C3C43}
+.form input,.form select{height:32px;border:1px solid #C7C7CC;border-radius:6px;padding:0 10px;font-size:13px;-webkit-user-select:text;user-select:text}
+.form select{padding:0 8px;background:#FFFFFF;color:#1D1D1F}
+.form select:disabled{background:#F4F4F6;color:#6E6E73}
+.checks{display:flex;flex-direction:column;gap:10px;padding-left:124px;font-size:13px}
+.checks label{display:flex;gap:8px;align-items:flex-start}
+.checks input{margin:2px 0 0}
+.note{margin-top:auto;display:flex;gap:10px;align-items:flex-start;background:#FBF4E6;border-radius:8px;padding:12px 14px;font-size:12px;line-height:1.5;color:#4A3A12}
+.note svg{flex:none;margin-top:1px}
+.looking{display:flex;gap:10px;align-items:center;background:#F4F4F6;border-radius:8px;padding:12px 14px;font-size:13px;color:#3C3C43}
+.looking svg{flex:none}
+.small{font-size:12px;color:#6E6E73}
+.again{display:flex;flex-direction:column;gap:4px;background:#F4F4F6;border-radius:8px;padding:12px 14px;font-size:12px;line-height:1.5;color:#3C3C43}
+.again strong{font-size:12px;color:#1D1D1F}
+.facts{margin:0;display:grid;grid-template-columns:130px minmax(0,1fr);gap:6px 14px;font-size:12px;background:#F4F4F6;border-radius:8px;padding:12px 14px}
+.facts dd{margin:0}
+.action{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:8px;border:1px solid #0A64D8;background:#F0F5FD}
+.action strong{font-size:13px}
+.action span{font-size:12px;line-height:1.45;color:#3C3C43}
+.how{display:flex;flex-direction:column;gap:6px;font-size:12px;color:#3C3C43}
+.how strong{color:#1D1D1F}
+.how pre{margin:0;background:#F4F4F6;border-radius:8px;padding:10px 12px;font:11.5px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;color:#1D1D1F;-webkit-user-select:text;user-select:text}
+.how.broken{color:#6E6E73}
+.cmd{display:flex;gap:8px;align-items:center}
+.cmd pre{flex:1}
+.cmd button{height:28px;padding:0 12px;border-radius:6px;border:1px solid #C7C7CC;background:#FFFFFF;font-size:12px;color:#1D1D1F}
+.done-head{display:flex;gap:14px;align-items:center}
+.done-head div{display:flex;flex-direction:column;gap:4px}
+.rows{list-style:none;margin:0;padding:16px 0 0;border-top:1px solid #E5E5EA;display:flex;flex-direction:column;gap:14px}
+.rows li{display:flex;flex-direction:column;gap:2px}
+.rows .k{font-size:13px;font-weight:600}
+.rows .v{font-size:12px;line-height:1.45;color:#3C3C43;-webkit-user-select:text;user-select:text}
+#log{margin-top:auto;display:flex;flex-direction:column;gap:8px;min-height:0}
+#log button{align-self:flex-start;display:flex;align-items:center;gap:6px;background:none;border:0;padding:4px 0;font-size:13px;color:#0A64D8}
+#log pre{margin:0;height:90px;overflow:auto;background:#1E1E20;color:#E5E5EA;border-radius:8px;padding:10px 14px;box-sizing:border-box;font:11.5px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;-webkit-user-select:text;user-select:text}
+#foot{height:60px;flex:none;border-top:1px solid #E5E5EA;padding:0 20px;display:flex;align-items:center;justify-content:space-between}
+#foot .left{display:flex;align-items:center;gap:10px;font-size:12px;color:#6E6E73}
+#foot .overall{width:140px;height:4px;background:#E5E5EA;border-radius:2px;overflow:hidden}
+#foot .overall div{height:100%;background:#1F8A3B;border-radius:2px}
+#buttons{display:flex;gap:10px}
+#buttons button{height:32px;padding:0 16px;border-radius:6px;border:1px solid #C7C7CC;background:#FFFFFF;font-size:13px;color:#1D1D1F}
+#buttons button:disabled{color:#AEAEB2;cursor:default}
+#buttons button.primary{padding:0 20px;border:0;background:#0A64D8;color:#FFFFFF;font-weight:600}
+#buttons button.primary:disabled{background:#A8C3EC;color:#FFFFFF}
+</style></head>
+<body>
+<div id="win">
+  <div id="body">
+    <div id="side">
+      <div class="heading">Steps</div>
+      <ol id="steps"></ol>
+      <div class="legend"><svg width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1 2.5 3.2v4.3c0 3.4 2.3 6 5.5 7.5 3.2-1.5 5.5-4.1 5.5-7.5V3.2L8 1z" fill="#8E5A00"></path></svg>Needs an administrator password</div>
+    </div>
+    <div id="main"><div id="screen"></div><div id="log"></div></div>
+  </div>
+  <div id="foot">
+    <div class="left"><span id="version"></span><div class="overall" role="progressbar" aria-label="All steps" aria-valuemin="0" aria-valuemax="100"><div></div></div><span id="count"></span></div>
+    <div id="buttons"></div>
+  </div>
+</div>
+<script type="module" src="window.mjs"></script>
+</body></html>

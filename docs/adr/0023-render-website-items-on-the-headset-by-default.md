@@ -1,6 +1,6 @@
 # ADR 0023: Render website items on the headset by default
 
-* Status: Accepted
+* Status: Accepted (amended 2026-12-15 by [ADR 0032](0032-encrypt-wi-fi-mode-with-caddy-https-and-a-local-ca.md))
 * Date: 2026-11-25
 
 ## Context
@@ -28,7 +28,7 @@ The `webKey` route stays unchanged (ADR 0021): a headset WebView also cannot sen
 * Good: a website item works in both modes without laptop Chrome, and the package renders the page at 1280 px/m instead of 720, which matches the Quest display density.
 * Good: each Headset Browser Panel owns its own Android WebView, so multiple website items can stay open simultaneously on the headset; the Remote Browser remains single-item locally because its CDP backend shares one Chrome tab (amended 2026-12-04, #310).
 * Good: Editor Play Mode is unchanged; the PlayMode tests keep using CDP with `useEditorChrome` off.
-* Bad: the app must allow cleartext HTTP for the WebView (`usesCleartextTraffic`); `insecureHttpOption` covers UnityWebRequest only. Wi-Fi pages use `http://<xr-claw-server-ip>:18789`, cable pages `http://127.0.0.1:18789`.
+* Bad: originally the app needed broad cleartext HTTP (`usesCleartextTraffic`) for Wi-Fi WebView pages (`http://<xr-claw-server-ip>:18789`). [ADR 0032](0032-encrypt-wi-fi-mode-with-caddy-https-and-a-local-ca.md) replaces this: Wi-Fi mode now routes workspace HTML items through an in-app `127.0.0.1` loopback bridge that speaks verified HTTPS to Caddy on port `18443`, and `network_security_config.xml` restricts cleartext strictly to `127.0.0.1` / `localhost` (also used by cable mode `http://127.0.0.1:18789`).
 * Bad: the Panel's default `maxViewport` (1920×1080) clamps the large website item at 1280 px/m, so `WebPanel` raises it to 1280×1280.
 * Bad: page layout, text size and WebView behaviour differ from Chrome and need a check on the headset for every item size; the Remote Browser's device scale factor also changed (1.5), so the fallback needs the same check.
 * Bad: the Headset Browser never reports `ConnectionState.Lost`, so the "start the Remote Browser" hint can only appear with the Remote Browser; a page load error is shown by the WebView.

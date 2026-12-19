@@ -35,8 +35,6 @@ public class MicrophoneInput : MonoBehaviour, IUtteranceSource
     internal Action<int> Quit = AppQuit.Quit;
     internal MicrophonePermission Permission = HeadsetPermissions.Microphone;
 
-    [Tooltip("Seconds of silence that end an utterance.")]
-    [SerializeField] float pauseSeconds = 1;
     [Tooltip("Detect nothing while the agent speaks, so it does not hear itself. For speakers; with headphones leave it off, so you can speak while the agent does.")]
     [SerializeField] bool muteWhileSpeaking;
     [Tooltip("Optional: the agent's voice, which muteWhileSpeaking refers to.")]
@@ -91,7 +89,7 @@ public class MicrophoneInput : MonoBehaviour, IUtteranceSource
 
     void Awake()
     {
-        detector = new UtteranceDetector(SampleRate, pauseSeconds, history);
+        detector = new UtteranceDetector(SampleRate, XrClawConfig.Current.Pause.Seconds, history);
         detector.UtteranceDetected += samples => UtteranceDetected?.Invoke(samples, SampleRate);
         diagnostics = new MicrophoneTrace(SampleRate, Application.persistentDataPath, XrClawConfig.Current.RecordAudio,
             () => Time.realtimeSinceStartup);
@@ -322,7 +320,7 @@ public class MicrophoneInput : MonoBehaviour, IUtteranceSource
             detector.Reset();
             return;
         }
-        detector.PauseSeconds = pauseSeconds;
+        detector.PauseSeconds = XrClawConfig.Current.Pause.Seconds;
         detector.Process(samples);
     }
 }

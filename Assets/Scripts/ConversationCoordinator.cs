@@ -160,9 +160,21 @@ public class ConversationCoordinator : MonoBehaviour
 #if UNITY_ANDROID && !UNITY_EDITOR
         var manager = FindAnyObjectByType<ARCameraManager>();
         if (manager != null)
-            return new HeadsetLookCamera(manager).TakeLookAsync;
+        {
+            lookCamera = new HeadsetLookCamera(manager);
+            return lookCamera.TakeLookAsync;
+        }
 #endif
         return null;
+    }
+
+    HeadsetLookCamera lookCamera;
+
+    // The headset closes the camera while it sleeps: start it again on wake (#432).
+    void OnApplicationPause(bool paused)
+    {
+        if (!paused && lookCamera != null)
+            _ = lookCamera.RestartAsync();
     }
 
     void OnDestroy()
@@ -258,7 +270,8 @@ public class ConversationCoordinator : MonoBehaviour
             view => new TtsTab(view, XrClawConfig.Current.Tts,
                 agentVoice != null ? agentVoice.GetComponent<QwenTtsServerTTS>() : null, () => XrClawConfig.Current.Save()),
             utterances != null
-                ? view => new VadTab(view, utterances, voiceMode, agentVoice != null ? (Action)agentVoice.Stop : null)
+                ? view => new VadTab(view, utterances, voiceMode, agentVoice != null ? (Action)agentVoice.Stop : null,
+                    XrClawConfig.Current.Pause, () => XrClawConfig.Current.Save())
                 : (Func<SettingsWindowView, VadTab>)null,
             // A missing component is null here too, not Unity's fake null.
             view => new AffectTab(view, emotionInput != null ? emotionInput : null, Pipeline,

@@ -19,6 +19,8 @@ public class VadTabTests
     UtteranceDetector detector;
     VadTab tab;
     bool voiceMode;
+    PauseSettings pause;
+    int saves;
 
     [SetUp]
     public void SetUp()
@@ -30,7 +32,9 @@ public class VadTabTests
         microphone = window.AddComponent<FakeUtteranceSource>();
         detector = new UtteranceDetector(Rate, 1, microphone.History);
         voiceMode = true;
-        tab = new VadTab(view, microphone, () => voiceMode);
+        pause = new PauseSettings();
+        saves = 0;
+        tab = new VadTab(view, microphone, () => voiceMode, pause: pause, save: () => saves++);
         tab.Refresh();
     }
 
@@ -548,6 +552,75 @@ public class VadTabTests
         {
             UnityEngine.Object.Destroy(root);
         }
+    }
+
+    Slider PauseSlider => (Slider)Find("Pause/SliderRow/Slider");
+
+    [Test]
+    public void ThePauseCard_ShowsTheSettingInItsRange()
+    {
+        Assert.That(TextOf("Pause/Head/Title"), Is.EqualTo("Utterance ends after silence of"));
+        Assert.That(TextOf("Pause/Head/Value"), Is.EqualTo("1.00 s"));
+        Assert.That((PauseSlider.lowValue, PauseSlider.value, PauseSlider.highValue), Is.EqualTo((0.25f, 1f, 3f)));
+        Assert.That(Find("Pause/Head/Reset").tooltip, Is.EqualTo("Back to 1 s"));
+    }
+
+    [Test]
+    public void DraggingThePauseSlider_SetsItInStepsAtOnce_WithoutSavingYet()
+    {
+        PauseSlider.value = 1.6f;
+
+        Assert.That(pause.Seconds, Is.EqualTo(1.5f));
+        Assert.That(PauseSlider.value, Is.EqualTo(1.5f));
+        Assert.That(TextOf("Pause/Head/Value"), Is.EqualTo("1.50 s"));
+        Assert.That(saves, Is.Zero);
+    }
+
+    // A real release reaches the slider's inner drag area, which stops it there.
+    [Test]
+    public async Task LettingGoOfThePauseSliderWithThePointer_Saves()
+    {
+        await LaidOut();
+        var drag = PauseSlider.Q(className: "unity-base-slider__drag-container");
+        var at = new Event { button = 0, mousePosition = drag.worldBound.center };
+
+        at.type = EventType.MouseDown;
+        using (var down = PointerDownEvent.GetPooled(at))
+        {
+            down.target = drag;
+            drag.SendEvent(down);
+        }
+        at.type = EventType.MouseUp;
+        using (var up = PointerUpEvent.GetPooled(at))
+        {
+            up.target = drag;
+            drag.SendEvent(up);
+        }
+
+        Assert.That(saves, Is.EqualTo(1));
+    }
+
+    [Test]
+    public void ThePauseResetButton_GoesBackToOneSecondAndSaves()
+    {
+        PauseSlider.value = 2.5f;
+
+        TestUtil.Send<ClickEvent>(Find("Pause/Head/Reset"));
+
+        Assert.That(pause.Seconds, Is.EqualTo(1f));
+        Assert.That(PauseSlider.value, Is.EqualTo(1f));
+        Assert.That(TextOf("Pause/Head/Value"), Is.EqualTo("1.00 s"));
+        Assert.That(saves, Is.EqualTo(1));
+    }
+
+    [Test]
+    public async Task TheCards_AreInTheOrderOfThePrototype()
+    {
+        await LaidOut();
+
+        var tops = new[] { "Timeline", "Utterances", "Pause", "Microphone", "Numbers" }.Select(c => Bounds(c).yMin).ToList();
+
+        Assert.That(tops, Is.Ordered.Ascending);
     }
 
     static float[] Level(float seconds, float level) => Enumerable.Repeat(level, (int)Math.Round(seconds * Rate)).ToArray();

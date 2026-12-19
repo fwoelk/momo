@@ -22,7 +22,7 @@ assert() {
 
 # A scratch repo: the persona says "v1" at the tag v1, "working tree" after it.
 mkdir -p "$scratch/repo/tools" "$scratch/repo/agent" "$scratch/repo/openclaw-plugin" "$scratch/bin"
-cp "$repo/tools/deploy-agent.sh" "$repo/tools/openclaw-server-ssh.sh" "$scratch/repo/tools/"; export OPENCLAW_GATEWAY_SSH=test@gateway.example
+cp "$repo/tools/deploy-agent.sh" "$repo/tools/openclaw-server-ssh.sh" "$scratch/repo/tools/"; export OPENCLAW_SSH=test@gateway.example
 for f in SOUL.md IDENTITY.md AGENTS.md; do echo "v1" > "$scratch/repo/agent/$f"; done
 echo "plugin v1" > "$scratch/repo/openclaw-plugin/package.json"
 git -C "$scratch/repo" init -q -b main
@@ -94,11 +94,11 @@ assert "check-agents fails: says it could not compare" grep -q "could not compar
 deploy openclaw/xrclaw-dev
 assert "agents that match: no warning" bash -c "! grep -qi 'agents' '$scratch/out'"
 
-# The gateway is the one named by OPENCLAW_GATEWAY_SSH, never a host of the script's own (#324, ADR 0030).
+# The gateway is the one named by OPENCLAW_SSH, never a host of the script's own (#324, ADR 0030).
 deploy openclaw/xrclaw-dev
 assert "ssh goes to the configured gateway" uses "test@gateway.example"
 assert "no host of our own in the ssh calls" bash -c "! grep -q '159\\.195' '$scratch/log'"
-refused_without_a_target() { ( unset OPENCLAW_GATEWAY_SSH; refused openclaw/xrclaw-dev ) && grep -q OPENCLAW_GATEWAY_SSH "$scratch/out"; }
+refused_without_a_target() { ( unset OPENCLAW_SSH; refused openclaw/xrclaw-dev ) && grep -q OPENCLAW_SSH "$scratch/out"; }
 assert "no gateway target: refused, names the setting, sends nothing" refused_without_a_target
 
 echo "$pass passed, $fail failed"

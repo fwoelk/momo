@@ -18,12 +18,13 @@ REMOTE=github
 
 # Private data the tree must not contain. The OpenClaw Server's host and home directory are not written here, or this script would
 # publish them: they come from the configured SSH target (tools/openclaw-server-ssh.sh, #314). Without a target they are not checked.
-FORBIDDEN='/Users/|glpat-|ghp_|BEGIN [A-Z ]*PRIVATE KEY'
-if target=$(source "$(dirname "${BASH_SOURCE[0]}")/openclaw-server-ssh.sh" > /dev/null 2>&1 && echo "$OPENCLAW_GATEWAY_USER $OPENCLAW_GATEWAY_HOST"); then
+# /Users/ is this account's home only: tests and scripts name made-up ones.
+FORBIDDEN="/Users/$(id -un)([^A-Za-z0-9._-]|\$)|glpat-|ghp_|BEGIN [A-Z ]*PRIVATE KEY"
+if target=$(source "$(dirname "${BASH_SOURCE[0]}")/openclaw-server-ssh.sh" > /dev/null 2>&1 && echo "$OPENCLAW_SSH_USER $OPENCLAW_SSH_HOST"); then
     user=${target% *}; host=${target#* }
     FORBIDDEN="$FORBIDDEN|$(printf '%s' "$host" | sed 's/[.]/\\./g')|/home/$user"
 else
-    echo "Warning: OPENCLAW_GATEWAY_SSH is not set, so the OpenClaw Server's address and home directory are not checked." >&2
+    echo "Warning: OPENCLAW_SSH is not set, so the OpenClaw Server's address and home directory are not checked." >&2
 fi
 
 message="" push=0 ref=main

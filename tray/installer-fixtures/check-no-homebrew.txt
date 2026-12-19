@@ -1,0 +1,12 @@
+XR Claw Installer v1.2.3
+@@ step 1 start System check
+
+== System check
+@@ step 1 part macOS version
+@@ step 1 result ok macOS 15.2 on Apple silicon
+@@ step 1 part An administrator account
+@@ step 1 result ok admin is an administrator
+@@ step 1 part Homebrew
+
+XR Claw Installer: Homebrew is missing. Install it as shown on https://brew.sh, then run the installer again.
+@@ step 1 failed Homebrew is missing. Install it as shown on https://brew.sh, then run the installer again.

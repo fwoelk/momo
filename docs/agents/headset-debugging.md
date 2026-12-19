@@ -2,18 +2,20 @@
 
 For when the app is installed (`headset-deploy.md`) and something on the headset is wrong: no connection over Wi-Fi, a black room instead of passthrough, the microphone, or speech that becomes no text. The log level and the audio recording are set in `xrclaw.json` ([headset-deploy.md](headset-deploy.md), "Settings file"); `adb` is `tools/adb.sh`.
 
-## Checking the Wi-Fi (#127)
+## Checking the Wi-Fi (#127, #406)
 
-`tools/check-wifi.sh [--host <ip>]` tests whether the headset reaches the XR Claw Server on the Wi-Fi network both are on (setting up a new network for Wi-Fi mode, #109). It is read-only: it changes neither the VPN, the routes, the firewall, the XR Claw Server nor the headset; fix commands are only printed. It needs the headset on adb (USB cable, or several devices: `ANDROID_SERIAL`).
+`tools/check-wifi.sh [--host <ip>]` tests whether the headset reaches the XR Claw Server over HTTPS on the Wi-Fi network both are on (ADR 0032). It is read-only: it changes neither the VPN, the routes, the firewall, the XR Claw Server nor the headset; fix commands are only printed. It needs the headset on adb (USB cable, or several devices: `ANDROID_SERIAL`).
 
 1. **adb:** exactly one headset.
 2. **Same Wi-Fi:** the headset's `wlan0` and the laptop's Wi-Fi interface are in the same IPv4 subnet (both are printed when not; the SSID only when both sides can read it, macOS often hides it). Checks 1 and 2 stop the script.
 3. **Ping** from the headset to the laptop.
-4. **Ports** `8080`, `8090`, `8100`, `18789` from the headset, all run. The OpenClaw Server gets `GET /v1/models` with the token the headset holds (from `tools/deploy-headset.sh`); the token stays on the headset.
+4. **Local CA:** checks that `${XRCLAW_TLS_DIR:-$HOME/.xrclaw/tls}/caddy/pki/authorities/local/root.crt` exists on the laptop and `xrclaw-ca.crt` exists in the app's data folder on the headset.
+5. **Headset TCP reachability:** checks `nc -w 4 -q 1 <ip> <XRCLAW_HTTPS_PORT> </dev/null` from the headset (default `18443`; Quest's Toybox `nc` rejects `-z` and `-q 0`).
+6. **HTTPS + TLS trust + Bearer auth:** verifies with `curl --cacert` from the laptop that Caddy's certificate chains to the local CA, `/openclaw/v1/models` answers `200`, `/whisper/`, `/voice/`, and `/tts/` answer non-`401` with the Bearer token, and unauthenticated `/whisper/` is rejected (`401`).
 
-The XR Claw Server address is the Wi-Fi interface's; `--host` overrides it. One line per check, exit code 1 if any failed. *Connection refused* means the service is still bound to `127.0.0.1` (start with `--wifi`, #115) or the Mac firewall blocks it. A *timeout* means the network may isolate its clients, or, when `route -n get <headset ip>` leaves through a `utun`, that the VPN hides the headset's subnet: turn it off, or `sudo route add -net <subnet> -interface en0` (the script never runs it).
+The XR Claw Server address is the Wi-Fi interface's; `--host` overrides it (`XRCLAW_HTTPS_PORT` overrides `18443`). One line per check, exit code 1 if any failed. *Connection refused* means Caddy is not running (start with `./start-xr-claw-services.sh --wifi`) or the Mac firewall blocks `caddy`. A *timeout* means the network may isolate its clients, or, when `route -n get <headset ip>` leaves through a `utun`, that the VPN hides the headset's subnet: turn it off, or `sudo route add -net <subnet> -interface en0` (the script never runs it).
 
-`tools/test/check-wifi-test.sh` runs the script against a fake adb and fake network commands.
+`tools/test/check-wifi-test.sh` runs the script against a fake adb, fake curl, and fake network commands.
 
 ## Passthrough (#114)
 

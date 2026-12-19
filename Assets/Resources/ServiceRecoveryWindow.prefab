@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 2002}
   - component: {fileID: 2003}
   - component: {fileID: 9059222737657552818}
+  - component: {fileID: 2779258312247872916}
   m_Layer: 5
   m_Name: ServiceRecoveryWindow
   m_TagString: Untagged
@@ -70,3 +71,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: XRClaw::PanelDepth
   cards:
   - Surface
+--- !u!114 &2779258312247872916
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ce5e4aa0936824fa681037b1ee473e78, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: XRClaw::ServiceRecoveryView
+  serviceBlock: {fileID: 9197481963319205126, guid: d2a11885e53344d99a0d42055185530f, type: 3}

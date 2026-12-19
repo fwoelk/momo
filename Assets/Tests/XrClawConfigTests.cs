@@ -195,10 +195,49 @@ public class XrClawConfigTests
         Assert.That(problem, Is.Null);
     }
 
-    [TestCase("http://127.0.0.1:8080", "http://192.168.1.20:8080")]
-    [TestCase("http://127.0.0.1:8100/", "http://192.168.1.20:8100/")]
-    [TestCase("ws://127.0.0.1:18789", "ws://192.168.1.20:18789")]
-    public void WithServiceHost_ReplacesTheHostOfTheFourUrls(string url, string expected)
+    [Test]
+    public void Parse_WithoutHttpsPort_DefaultsTo18443()
+    {
+        var config = XrClawConfig.Parse("{}", out var problem);
+
+        Assert.That(config.HttpsPort, Is.EqualTo(18443));
+        Assert.That(problem, Is.Null);
+    }
+
+    [TestCase(1)]
+    [TestCase(8443)]
+    [TestCase(18443)]
+    [TestCase(65535)]
+    public void Parse_ValidHttpsPort_IsRead(int port)
+    {
+        var config = XrClawConfig.Parse("{ \"httpsPort\": " + port + " }", out var problem);
+
+        Assert.That(config.HttpsPort, Is.EqualTo(port));
+        Assert.That(problem, Is.Null);
+    }
+
+    [TestCase("0")]
+    [TestCase("-1")]
+    [TestCase("65536")]
+    [TestCase("\"18443\"")]
+    [TestCase("18443.5")]
+    [TestCase("true")]
+    public void Parse_InvalidHttpsPort_FallsBackToDefaultAndSaysSo(string rawValue)
+    {
+        var config = XrClawConfig.Parse("{ \"httpsPort\": " + rawValue + ", \"logLevel\": \"LOG\" }", out var problem);
+
+        Assert.That(config.HttpsPort, Is.EqualTo(18443));
+        Assert.That(config.LogLevel, Is.EqualTo(LogLevel.Log), "the rest is read");
+        Assert.That(problem, Does.Contain("httpsPort"));
+    }
+
+    [TestCase("http://127.0.0.1:18789", "https://192.168.1.20:18443/openclaw")]
+    [TestCase("ws://127.0.0.1:18789", "wss://192.168.1.20:18443/openclaw")]
+    [TestCase("http://127.0.0.1:8080", "https://192.168.1.20:18443/whisper")]
+    [TestCase("http://127.0.0.1:8090", "https://192.168.1.20:18443/voice")]
+    [TestCase("http://127.0.0.1:8100/", "https://192.168.1.20:18443/tts/")]
+    [TestCase("http://127.0.0.1:18789/xrclaw/workspace", "https://192.168.1.20:18443/openclaw/xrclaw/workspace")]
+    public void WithServiceHost_RewritesLoopbackServiceUrlsToHttpsAndWss(string url, string expected)
     {
         var config = XrClawConfig.Parse("{ \"serviceHost\": \"192.168.1.20\" }", out _);
 
@@ -206,9 +245,19 @@ public class XrClawConfigTests
     }
 
     [Test]
+    public void WithServiceHost_UsesConfiguredHttpsPort()
+    {
+        var config = XrClawConfig.Parse("{ \"serviceHost\": \"192.168.1.20\", \"httpsPort\": 9443 }", out _);
+
+        Assert.That(config.WithServiceHost("http://127.0.0.1:8080"), Is.EqualTo("https://192.168.1.20:9443/whisper"));
+        Assert.That(config.WithServiceHost("ws://127.0.0.1:18789"), Is.EqualTo("wss://192.168.1.20:9443/openclaw"));
+    }
+
+    [Test]
     public void WithServiceHost_WithoutServiceHost_KeepsTheUrl()
     {
         Assert.That(new XrClawConfig().WithServiceHost("http://127.0.0.1:8080"), Is.EqualTo("http://127.0.0.1:8080"));
+        Assert.That(new XrClawConfig().WithServiceHost("ws://127.0.0.1:18789"), Is.EqualTo("ws://127.0.0.1:18789"));
     }
 
     [Test]
@@ -222,10 +271,10 @@ public class XrClawConfigTests
             XrClawConfig.Current = XrClawConfig.Parse("{ \"serviceHost\": \"192.168.1.20\" }", out _);
             var client = go.AddComponent<OpenClawClient>();
 
-            Assert.That(client.BaseUrl, Is.EqualTo("http://192.168.1.20:18789"));
-            Assert.That(go.AddComponent<WhisperServerSTT>().BaseUrl, Is.EqualTo("http://192.168.1.20:8080"));
-            Assert.That(go.AddComponent<VoiceAnalysisServer>().BaseUrl, Is.EqualTo("http://192.168.1.20:8090"));
-            Assert.That(go.AddComponent<QwenTtsServerTTS>().BaseUrl, Is.EqualTo("http://192.168.1.20:8100"));
+            Assert.That(client.BaseUrl, Is.EqualTo("https://192.168.1.20:18443/openclaw"));
+            Assert.That(go.AddComponent<WhisperServerSTT>().BaseUrl, Is.EqualTo("https://192.168.1.20:18443/whisper"));
+            Assert.That(go.AddComponent<VoiceAnalysisServer>().BaseUrl, Is.EqualTo("https://192.168.1.20:18443/voice"));
+            Assert.That(go.AddComponent<QwenTtsServerTTS>().BaseUrl, Is.EqualTo("https://192.168.1.20:18443/tts"));
         }
         finally
         {
@@ -315,6 +364,29 @@ public class XrClawConfigTests
         var reloaded = XrClawConfig.Load(file);
         Assert.That(reloaded.Speaker.SureFrom, Is.EqualTo(0.7f));
         Assert.That(reloaded.Speaker.UnknownBelow, Is.EqualTo(0.5f));
+    }
+
+    [Test]
+    public void TheUtteranceEndPause_IsOneSecondByDefault_AndSurvivesSaveAndLoad()
+    {
+        var file = Path.Combine(folder, "xrclaw.json");
+        var config = new XrClawConfig { SavePath = file };
+        Assert.That(config.Pause.Seconds, Is.EqualTo(1f));
+        config.Pause.Set(0.5f);
+
+        config.Save();
+
+        Assert.That(XrClawConfig.Load(file).Pause.Seconds, Is.EqualTo(0.5f));
+    }
+
+    [TestCase(0.1f, 0.25f)]
+    [TestCase(10f, 3f)]
+    [TestCase(0.6f, 0.5f)]
+    public void TheUtteranceEndPause_StaysInItsRangeAndSteps(float set, float kept)
+    {
+        var config = XrClawConfig.Parse("{ \"vad\": { \"pauseSeconds\": " + set.ToString(System.Globalization.CultureInfo.InvariantCulture) + " } }", out _);
+
+        Assert.That(config.Pause.Seconds, Is.EqualTo(kept));
     }
 
     [Test]

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<!-- The background of the DMG's window (#447): Install XR Claw.app stands on the left (tools/build-xr-claw-installer.sh puts its icon
+     at 150, 200), the steps to allow it on the right. Rendered at 1x and 2x into dmg-background.tiff:
+       chrome --headless --hide-scrollbars --window-size=640,400 [--force-device-scale-factor=2] --screenshot=<png> dmg-background.html
+       tiffutil -cathidpicheck <1x png> <2x png> -out dmg-background.tiff -->
+<html lang="en"><head><meta charset="utf-8"><style>
+html,body{margin:0;width:640px;height:400px;overflow:hidden;background:#F4F4F6;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;color:#1D1D1F}
+.steps{position:absolute;left:300px;top:36px;width:310px}
+h1{margin:0 0 14px;font-size:18px;font-weight:600}
+ol{margin:0;padding:0 0 0 20px;font-size:13px;line-height:1.45;color:#3C3C43}
+li{margin-bottom:9px}
+b{color:#1D1D1F;font-weight:600}
+.foot{position:absolute;left:300px;bottom:28px;width:310px;font-size:11px;line-height:1.4;color:#6E6E73}
+</style></head><body>
+<div class="steps">
+  <h1>Open Install XR Claw</h1>
+  <ol>
+    <li>Double-click <b>Install XR Claw</b>. macOS says it cannot check the app: choose <b>Done</b>.</li>
+    <li>Open <b>System Settings &gt; Privacy &amp; Security</b>. Below Security, choose <b>Open Anyway</b> next to “Install XR Claw”.</li>
+    <li>Choose <b>Open Anyway</b> again and enter your password. The installer opens and lists every step.</li>
+  </ol>
+</div>
+<div class="foot">XR Claw is not from the App Store, so macOS asks you once to allow it (macOS 15 and later: in System Settings only).</div>
+</body></html>

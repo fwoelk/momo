@@ -1,6 +1,6 @@
 # The OpenClaw Server
 
-OpenClaw runs on a remote OpenClaw Server and is reached over the SSH tunnel of `./start-xr-claw-services.sh`. Its SSH target has no default: set `OPENCLAW_GATEWAY_SSH` (`user@host`, or `user@host:port` for another SSH port) or put it in `UserSettings/OpenClawGatewaySsh.txt`; `tools/openclaw-server-ssh.sh` reads it for every script that reaches the OpenClaw Server. `tools/openclaw-server.sh` reuses that tunnel to call OpenClaw Server methods, read and patch the config, and search the docs; its header lists the commands. When it says the tunnel is down, ask the user to run `./start-xr-claw-services.sh`: the SSH key needs their passphrase.
+OpenClaw runs on a remote OpenClaw Server and is reached over the SSH tunnel of `./start-xr-claw-services.sh`. Its SSH target has no default: set `OPENCLAW_SSH` (`user@host`, or `user@host:port` for another SSH port) or put it in `UserSettings/OpenClawSsh.txt`; `tools/openclaw-server-ssh.sh` reads it for every script that reaches the OpenClaw Server. `tools/openclaw-server.sh` reuses that tunnel to call OpenClaw Server methods, read and patch the config, and search the docs; its header lists the commands. When it says the tunnel is down, ask the user to run `./start-xr-claw-services.sh`: the SSH key needs their passphrase.
 
 ## Agent sessions
 
@@ -12,6 +12,7 @@ OpenClaw runs on a remote OpenClaw Server and is reached over the SSH tunnel of 
 ## Config
 
 - Change it with `tools/openclaw-server.sh patch <file.json5>`, which keeps a dated backup next to `~/.openclaw/openclaw.json` and applies without a restart. Objects merge, but an array is replaced whole: a patch of one model in `models.providers.<id>.models` lists every model of that provider.
+- Thinking off is not reasoning off on a custom OpenAI-compatible provider: OpenClaw then sends no reasoning field, and the endpoint's default applies (#435). The model row must declare the switch; `reasoning_off` in `openclaw-server-package/install.sh` finds it for a fresh install. A short probe reply with hundreds of output tokens reasons.
 - A config change belongs to the issue it serves: record it there (`docs/agents/issue-tracker.md`, "Record decisions").
 
 ## Docs

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs tools/uninstall-xr-claw-headset.sh against a stub adb (#324): it removes the release apps of the XR Claw client (all, or the
-# version named), leaves the development app alone, and stops when no headset is attached.
+# version named), leaves the development app alone unless it is named (dev), and stops when no headset is attached.
 #   tools/test/uninstall-xr-claw-headset-test.sh
 set -uo pipefail
 repo=$(cd "$(dirname "$0")/../.." && pwd)
@@ -21,7 +21,7 @@ fresh() {
 echo "adb $*" >> "$CALLS"
 case $1 in
     devices) printf 'List of devices attached\n%b' "${FAKE_DEVICES-HEAD123\tdevice\n}" ;;
-    shell) printf 'package:de.hawkiel.xrclaw.v0_4_0\npackage:de.hawkiel.xrclaw.v0_5_0\npackage:de.hawkiel.xrclaw.dev\npackage:com.other.app\n' ;;
+    shell) printf '%b' "${FAKE_PACKAGES-package:de.hawkiel.xrclaw.v0_4_0\npackage:de.hawkiel.xrclaw.v0_5_0\npackage:de.hawkiel.xrclaw.dev\npackage:com.other.app\n}" ;;
 esac
 SH
     chmod +x "$d/bin/adb"
@@ -37,6 +37,12 @@ assert "it uninstalls every release app" bash -c "grep -qx 'adb uninstall de.haw
 assert "it leaves the development app and other apps alone" bash -c "! grep -q 'uninstall de.hawkiel.xrclaw.dev\|uninstall com.other' '$d/calls'"
 fresh; run v0.4.0
 assert "a version: only that app goes" bash -c "grep -qx 'adb uninstall de.hawkiel.xrclaw.v0_4_0' '$d/calls' && ! grep -q 'v0_5_0' <(grep uninstall '$d/calls')"
+fresh; run dev
+assert "dev: only the development app goes" bash -c "grep -qx 'adb uninstall de.hawkiel.xrclaw.dev' '$d/calls' && [ \$(grep -c uninstall '$d/calls') = 1 ]"
+fresh; run dev
+assert "dev: it succeeds" [ $code = 0 ]
+fresh; FAKE_PACKAGES='package:de.hawkiel.xrclaw.v0_4_0\n' run dev
+assert "dev not installed: it says so and fails" [ $code != 0 -a "${out/xrclaw.dev is not installed/}" != "$out" ]
 fresh; run v0.6.0
 assert "a version that is not installed: it says so and fails" [ $code != 0 ]
 assert "... and the message names the app once" [ "${out/v0_6_0 is not installed/}" != "$out" ]

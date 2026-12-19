@@ -30,6 +30,7 @@ import hmac
 import json
 import os
 import signal
+import socketserver
 import sys
 import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -149,15 +150,25 @@ class Synthesizer:
 MAX_UNAUTHORIZED_BODY = 16 * 1024 * 1024
 
 
+def _config_dir():
+    if os.environ.get("XRCLAW_CONFIG_DIR"):
+        return os.environ["XRCLAW_CONFIG_DIR"]
+    system_dir = os.path.realpath(os.environ.get("XRCLAW_SYSTEM_DIR", "/Library/Application Support/XRClaw"))
+    app_root = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+    if app_root == os.path.join(system_dir, "server"):
+        return os.path.join(system_dir, "config")
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "UserSettings")
+
+
 def load_token():
-    """The gateway token, from OPENCLAW_GATEWAY_TOKEN or UserSettings/OpenClawToken.txt; exits without one."""
+    """The gateway token, from OPENCLAW_GATEWAY_TOKEN or <config_dir>/OpenClawToken.txt; exits without one."""
     token = os.environ.get("OPENCLAW_GATEWAY_TOKEN", "").strip()
-    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "UserSettings", "OpenClawToken.txt")
+    path = os.path.join(_config_dir(), "OpenClawToken.txt")
     if not token and os.path.isfile(path):
         with open(path) as f:
             token = f.read().strip()
     if not token:
-        sys.exit("No OpenClaw Server token: set OPENCLAW_GATEWAY_TOKEN or create UserSettings/OpenClawToken.txt.")
+        sys.exit(f"No OpenClaw Server token: set OPENCLAW_GATEWAY_TOKEN or create {path}.")
     return token
 
 
@@ -263,11 +274,19 @@ def parse_args(args=None):
     return build_parser().parse_args(args)
 
 
+class Server(HTTPServer):
+    """An HTTPServer that does not look up the name of its address. macOS takes that lookup for use of the local network and
+    asks every new account to allow "Python" to find devices there (#458)."""
+    def server_bind(self):
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
+
+
 def main():
     args = parse_args()
     token = load_token() if args.require_token else None
     # Bind first, so a busy port fails right away instead of after loading the model.
-    server = HTTPServer((args.host, args.port), None)
+    server = Server((args.host, args.port), None)
     print(f"Loading {args.model} (temp={args.temperature}, seed={args.seed}) ...", flush=True)
     synthesize = Synthesizer(args.voice, args.speed, model_path=args.model,
                              temperature=args.temperature, seed=args.seed)

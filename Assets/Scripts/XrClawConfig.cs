@@ -16,12 +16,15 @@ public enum LogLevel { Error, Warn, Log }
 /// <c>tools/deploy-headset.sh</c> pushes <c>UserSettings/xrclaw.json</c>), in the Editor in <c>UserSettings/xrclaw.json</c>
 /// (not committed). Without the file, or with a broken one, the defaults apply.
 /// <code>{ "logLevel": "LOG", "recordAudio": false, "logUtterances": true, "logAffect": true, "serviceHost": "192.168.1.20", "environment": "dev", "tts": { ... },
-///   "speaker": { "sureFrom": 0.6, "unknownBelow": 0.45 },
+///   "speaker": { "sureFrom": 0.6, "unknownBelow": 0.45 }, "vad": { "pauseSeconds": 1 },
 ///   "affect": { "temperament": [0.56, -0.175, 0.4875], "currentHalfLife": 20, "moodHalfLife": 600, "emotionalReaction": true } }</code>
 /// </summary>
 public sealed class XrClawConfig
 {
     public const string FileName = "xrclaw.json";
+
+    /// <summary>Default HTTPS port of the XR Claw Server reverse proxy in Wi-Fi mode (#339, #402).</summary>
+    public const int DefaultHttpsPort = 18443;
 
     /// <summary>What the application logs: ERROR, WARN or LOG (everything). WARN by default.</summary>
     public LogLevel LogLevel { get; private set; } = LogLevel.Warn;
@@ -44,6 +47,9 @@ public sealed class XrClawConfig
     /// </summary>
     public string ServiceHost { get; private set; }
 
+    /// <summary>HTTPS/WSS port of the XR Claw Server proxy in Wi-Fi mode (1..65535, default 18443, #402).</summary>
+    public int HttpsPort { get; private set; } = DefaultHttpsPort;
+
     /// <summary>The environment set by <c>"environment": "dev" | "demo"</c> (#202); null without it, or when it is neither.</summary>
     public AppEnvironment? Environment { get; private set; }
 
@@ -55,6 +61,9 @@ public sealed class XrClawConfig
 
     /// <summary>The thresholds of speaker recognition, set in the Speaker tab (#206).</summary>
     public SpeakerThresholds Speaker { get; } = new SpeakerThresholds();
+
+    /// <summary>The silence that ends an utterance, set in the VAD tab (#373).</summary>
+    public PauseSettings Pause { get; } = new PauseSettings();
 
     public XrClawConfig() => Tts = new TtsSettings(Stt);
 
@@ -113,9 +122,34 @@ public sealed class XrClawConfig
         return new XrClawConfig { SavePath = fallbackPath };
     }
 
-    /// <summary><paramref name="url"/> with its host replaced by <see cref="ServiceHost"/>; unchanged in cable mode.</summary>
-    public string WithServiceHost(string url) =>
-        ServiceHost == null ? url : Regex.Replace(url, "^([a-z]+://)[^:/]+", "${1}" + ServiceHost);
+    static readonly Regex LoopbackServiceUrl = new Regex(
+        @"^(http|ws)://127\.0\.0\.1:(18789|8080|8090|8100)(/.*)?$",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    /// <summary>
+    /// Rewrites loopback XR Claw Server URLs to HTTPS/WSS on <see cref="ServiceHost"/>:<see cref="HttpsPort"/> with their
+    /// service path prefix in Wi-Fi mode (#402); unchanged in cable mode.
+    /// </summary>
+    public string WithServiceHost(string url)
+    {
+        if (ServiceHost == null || string.IsNullOrEmpty(url))
+            return url;
+        var match = LoopbackServiceUrl.Match(url);
+        if (match.Success)
+        {
+            var scheme = match.Groups[1].Value.Equals("ws", StringComparison.OrdinalIgnoreCase) ? "wss" : "https";
+            var prefix = match.Groups[2].Value switch
+            {
+                "18789" => "/openclaw",
+                "8080" => "/whisper",
+                "8090" => "/voice",
+                "8100" => "/tts",
+                _ => ""
+            };
+            return $"{scheme}://{ServiceHost}:{HttpsPort}{prefix}{match.Groups[3].Value}";
+        }
+        return Regex.Replace(url, "^([a-z]+://)[^:/]+", "${1}" + ServiceHost);
+    }
 
     /// <summary>Settings from JSON text. What is missing or unreadable keeps its default; <paramref name="problem"/> says what was.</summary>
     public static XrClawConfig Parse(string json, out string problem)
@@ -170,6 +204,15 @@ public sealed class XrClawConfig
                 problem ??= $"serviceHost \"{host}\" is not an IPv4 address (digits and dots, no port)";
         }
 
+        var httpsPortToken = root["httpsPort"];
+        if (httpsPortToken != null && httpsPortToken.Type != JTokenType.Null)
+        {
+            if (httpsPortToken.Type == JTokenType.Integer && (long)httpsPortToken >= 1 && (long)httpsPortToken <= 65535)
+                config.HttpsPort = (int)httpsPortToken;
+            else
+                problem ??= $"httpsPort \"{httpsPortToken}\" is not a port between 1 and 65535";
+        }
+
         var environmentToken = root["environment"];
         var environment = environmentToken is JValue { Type: JTokenType.String } ? AppEnvironments.Parse((string)environmentToken) : null;
         if (environment != null)
@@ -185,6 +228,9 @@ public sealed class XrClawConfig
 
         if (root["speaker"] is JObject speakerObj)
             config.Speaker.ApplyOverrides(speakerObj);
+
+        if (root["vad"] is JObject vadObj)
+            config.Pause.ApplyOverrides(vadObj);
 
         if (root["affect"] is JObject affect)
         {
@@ -281,6 +327,7 @@ public sealed class XrClawConfig
             root["tts"] = Tts.ToJObject();
             root["stt"] = Stt.ToJObject();
             root["speaker"] = Speaker.ToJObject();
+            root["vad"] = Pause.ToJObject();
             var affect = root["affect"] as JObject ?? new JObject();
             if (Temperament is { } t)
                 affect["temperament"] = new JArray(t.x, t.y, t.z);

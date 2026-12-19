@@ -108,6 +108,16 @@ public partial class ConversationCoordinatorTests
         Assert.That(Log, Is.EqualTo("<b>You:</b> What time is it?\n\n<b>Momo:</b> It is noon.\n\n"));
     }
 
+    // A voice analysis server that talks to server; the test destroys it.
+    static VoiceAnalysisServer CreateVoiceAnalysisServer(FakeHttpServer server)
+    {
+        var serverObject = new GameObject("VoiceAnalysisServer");
+        serverObject.SetActive(false);
+        var voiceAnalysisServer = serverObject.AddComponent<VoiceAnalysisServer>();
+        TestUtil.SetField(voiceAnalysisServer, "baseUrl", server.Url + "/");
+        return voiceAnalysisServer;
+    }
+
     // A part of one of the windows: "ChatWindow/…", "StatusWindow/…" or "SettingsWindow/…".
     Transform Find(string path) => go.transform.Find(path);
 
@@ -1330,6 +1340,66 @@ public partial class ConversationCoordinatorTests
         Assert.That(PageShown(SettingsWindowTab.Affect), Is.False);
     }
 
+    // The gear's click opens the window, so every tab binds its new tree while an event is dispatched: a control that sent a
+    // change event then would write its own value into the setting (#420).
+    [Test]
+    public async Task OpeningTheSettingsWindowByTheGear_AndShowingEveryTab_ChangesNoSetting()
+    {
+        var sphere = AgentVoiceTests.CreateVoice<FakeTextToSpeech>(out _, out _, out var voice);
+        sphere.AddComponent<EmotionInput>();
+        // The voice analysis server lists no stored users; nothing else is asked of it here.
+        using var server = new FakeHttpServer { ResponseBody = "{\"users\":[]}" };
+        var voiceAnalysisServer = CreateVoiceAnalysisServer(server);
+        try
+        {
+            CreateChat(withSpeechToText: true, agentVoice: voice, voiceAnalysisServer: voiceAnalysisServer,
+                emotionInput: sphere.GetComponent<EmotionInput>());
+            // Away from the defaults and from the ends of the sliders, so that a control's own value shows.
+            var config = XrClawConfig.Current;
+            config.Tts.SelectModel(TtsSettings.Models[1]);
+            config.Tts.SelectSpeaker("ryan");
+            config.Tts.SelectLanguage("German");
+            config.Tts.SetSpeakingStyleModifier("Warm.");
+            config.Stt.SelectLanguage("French");
+            config.Tts.SetSpeed(1.3f);
+            config.Tts.SetTemperature(0.6f);
+            config.Speaker.Set(0.7f, 0.4f);
+            config.Pause.Set(1.5f);
+            var affect = Chat.Pipeline.Affect;
+            affect.Temperament = new Vector3(0.2f, -0.3f, 0.4f);
+            affect.CurrentHalfLife = 30;
+            affect.MoodHalfLife = 900;
+            affect.Speed = 10;
+            affect.Paused = true;
+            Chat.Pipeline.EmotionalReaction = false;
+            Chat.Pipeline.SequentialTurns = false;
+            Chat.Pipeline.Camera = !Chat.Pipeline.Camera;
+            voice.PlayWaitingSnippets = false;
+            utterances.AutoReopen = false;
+            string Settings() => string.Join("\n", config.Tts.ToJObject(), config.Stt.ToJObject(), config.Speaker.ToJObject(),
+                config.Pause.ToJObject(), affect.Temperament, affect.CurrentHalfLife, affect.MoodHalfLife, affect.Speed, affect.Paused,
+                utterances.AutoReopen, Models.Length, Chat.Pipeline.EmotionalReaction, Chat.Pipeline.SequentialTurns, Chat.Pipeline.Camera, voice.PlayWaitingSnippets);
+            var before = Settings();
+
+            await Click("Gear");
+            foreach (SettingsWindowTab tab in Enum.GetValues(typeof(SettingsWindowTab)))
+            {
+                ClickTab(tab);
+                SettingsWindow.Refresh();
+                await Task.Yield();
+                await Task.Yield();
+            }
+
+            Assert.That(PageShown(SettingsWindowTab.Affect), Is.True, "the tabs were gone through");
+            Assert.That(Settings(), Is.EqualTo(before));
+        }
+        finally
+        {
+            UnityEngine.Object.Destroy(voiceAnalysisServer.gameObject);
+            UnityEngine.Object.Destroy(sphere);
+        }
+    }
+
     [Test]
     public async Task Gear_OpensTheSettingsWindowOnSettings_AndClosesIt()
     {
@@ -1621,10 +1691,7 @@ public partial class ConversationCoordinatorTests
 
         // The voice analysis server lists no stored users; nothing else is asked of it here.
         using var server = new FakeHttpServer { ResponseBody = "{\"users\":[]}" };
-        var voiceAnalysisServerObject = new GameObject("VoiceAnalysisServer");
-        voiceAnalysisServerObject.SetActive(false);
-        var voiceAnalysisServer = voiceAnalysisServerObject.AddComponent<VoiceAnalysisServer>();
-        TestUtil.SetField(voiceAnalysisServer, "baseUrl", server.Url + "/");
+        var voiceAnalysisServer = CreateVoiceAnalysisServer(server);
         try
         {
             CreateChat(voiceAnalysisServer: voiceAnalysisServer);
@@ -1636,7 +1703,7 @@ public partial class ConversationCoordinatorTests
         }
         finally
         {
-            UnityEngine.Object.Destroy(voiceAnalysisServerObject);
+            UnityEngine.Object.Destroy(voiceAnalysisServer.gameObject);
         }
     }
 
@@ -1886,10 +1953,7 @@ public partial class ConversationCoordinatorTests
     async Task<(EmotionSmiley smiley, Vector3 trust)> SayWithAnalysis(string body, bool emotionalReaction = true)
     {
         using var server = new FakeHttpServer { ResponseBody = body };
-        var voiceAnalysisServerObject = new GameObject("VoiceAnalysisServer");
-        voiceAnalysisServerObject.SetActive(false);
-        var voiceAnalysisServer = voiceAnalysisServerObject.AddComponent<VoiceAnalysisServer>();
-        TestUtil.SetField(voiceAnalysisServer, "baseUrl", server.Url + "/");
+        var voiceAnalysisServer = CreateVoiceAnalysisServer(server);
         var smiley = CreateSmiley(out var sphere);
         UnityEngine.TestTools.LogAssert.ignoreFailingMessages = true;   // the failed analysis logs an error
         try
@@ -1908,7 +1972,7 @@ public partial class ConversationCoordinatorTests
         {
             UnityEngine.TestTools.LogAssert.ignoreFailingMessages = false;
             UnityEngine.Object.Destroy(sphere);
-            UnityEngine.Object.Destroy(voiceAnalysisServerObject);
+            UnityEngine.Object.Destroy(voiceAnalysisServer.gameObject);
         }
     }
 

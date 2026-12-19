@@ -76,7 +76,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1f9ceccec2f69433ca84b0329c0fdbf1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: XRClaw::MicrophoneInput
-  pauseSeconds: 1
   muteWhileSpeaking: 0
   agentVoice: {fileID: 0}
 --- !u!114 &4170471843734258511

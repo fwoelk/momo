@@ -375,5 +375,32 @@ class InstructTest(unittest.TestCase):
         self.assertIsNone(kwargs.get("language"))
 
 
+class MachineWideTokenTest(unittest.TestCase):
+    def test_load_token_honors_config_dir(self):
+        import tempfile
+        import tts_server
+
+        with tempfile.TemporaryDirectory() as tmp:
+            with open(os.path.join(tmp, "OpenClawToken.txt"), "w") as f:
+                f.write("tts-shared-token\n")
+            env = {k: v for k, v in os.environ.items() if k != "OPENCLAW_GATEWAY_TOKEN"}
+            env["XRCLAW_CONFIG_DIR"] = tmp
+            with patch.dict(os.environ, env, clear=True):
+                self.assertEqual(tts_server.load_token(), "tts-shared-token")
+
+
+class BindTest(unittest.TestCase):
+    def test_binding_looks_up_no_name(self):
+        # macOS takes that lookup for use of the local network and asks every new account to allow "Python" (#458).
+        from unittest.mock import patch
+        import tts_server
+
+        with patch("socket.getfqdn") as getfqdn:
+            server = tts_server.Server(("127.0.0.1", 0), None)
+            server.server_close()
+        getfqdn.assert_not_called()
+        self.assertEqual(server.server_name, "127.0.0.1")
+
+
 if __name__ == "__main__":
     unittest.main()

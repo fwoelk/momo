@@ -140,7 +140,7 @@ public class OpenClawAgentSession : IAgentSession, ISessionSettings
     readonly HashSet<string> workspaceSignals = new HashSet<string>();   // toolCallIds of workspace tool completions acted on
     readonly SemaphoreSlim sending = new SemaphoreSlim(1, 1);   // a WebSocket sends one frame at a time
     CancellationTokenSource cancel;
-    ClientWebSocket socket;   // while connected
+    WebSocket socket;   // while connected
     TaskCompletionSource<bool> connecting;   // the attempt to connect going on: true once connected; null between attempts
     bool warned;   // whether the failure to connect was logged since the last connection
     int lastRequest;
@@ -275,6 +275,7 @@ public class OpenClawAgentSession : IAgentSession, ISessionSettings
             downloadHandler = new DownloadHandlerBuffer(),
             timeout = PostLookTimeoutSeconds,
         };
+        XrClawTlsTrust.AttachCertificateHandler(request);
         var value = token();
         if (!string.IsNullOrEmpty(value))
             request.SetRequestHeader("Authorization", "Bearer " + value);
@@ -458,8 +459,7 @@ public class OpenClawAgentSession : IAgentSession, ISessionSettings
     // Connects, subscribes and handles the frames until the connection closes.
     async Task Listen(CancellationToken stop)
     {
-        using var ws = new ClientWebSocket();
-        await ws.ConnectAsync(new Uri(url()), stop);
+        using var ws = await XrClawTlsTrust.ConnectWebSocketAsync(new Uri(url()), stop);
         var buffer = new byte[16384];
         var message = new List<byte>();
         while (ws.State == WebSocketState.Open)
@@ -519,7 +519,7 @@ public class OpenClawAgentSession : IAgentSession, ISessionSettings
         }
     }
 
-    async Task SendFrame(ClientWebSocket ws, string id, string method, JObject parameters)
+    async Task SendFrame(WebSocket ws, string id, string method, JObject parameters)
     {
         var frame = new JObject { ["type"] = "req", ["id"] = id, ["method"] = method, ["params"] = parameters };
         var bytes = Encoding.UTF8.GetBytes(frame.ToString(Newtonsoft.Json.Formatting.None));

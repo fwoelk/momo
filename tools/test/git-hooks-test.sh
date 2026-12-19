@@ -26,6 +26,26 @@ assert "... shows what failed"                      grep -q "FAIL: second" "$scr
 assert "... shows its error output"                 grep -q "the reason" "$scratch/out"
 assert "... leaves out the tests that passed"       lacks "^ok" "$scratch/out"
 
+# Staged xr-claw-autostart.sh triggers shell tests too; staged tray/ triggers node --test tray/*.test.mjs.
+work2="$scratch/work2"
+mkdir -p "$work2/tools/test" "$work2/tray"
+git -C "$work2" init -q
+printf '#!/usr/bin/env bash\n# tests xr-claw-autostart.sh\necho "FAIL: autostart check"\nexit 1\n' > "$work2/tools/test/auto-test.sh"
+printf '#!/usr/bin/env bash\nexit 0\n' > "$work2/xr-claw-autostart.sh"
+git -C "$work2" add xr-claw-autostart.sh
+assert "staging xr-claw-autostart.sh runs shell tests" exits 1 bash -c "cd '$work2' && '$repo/.githooks/pre-commit'"
+# A failing test that does not name the staged script is left out, unless XRCLAW_ALL_TESTS=1.
+printf '#!/usr/bin/env bash\n# tests xr-claw-autostart.sh\nexit 0\n' > "$work2/tools/test/auto-test.sh"
+printf '#!/usr/bin/env bash\nexit 1\n' > "$work2/tools/test/other-test.sh"
+assert "a test that does not name the staged script is not run" bash -c "cd '$work2' && ! '$repo/.githooks/pre-commit' 2>&1 | grep -q 'other-test.sh fails'"
+assert "XRCLAW_ALL_TESTS=1 runs it too"                bash -c "cd '$work2' && XRCLAW_ALL_TESTS=1 '$repo/.githooks/pre-commit' 2>&1 | grep -q 'other-test.sh fails'"
+rm "$work2/tools/test/other-test.sh"
+git -C "$work2" reset -q
+printf 'import test from "node:test"; import assert from "node:assert/strict"; test("boom", () => assert.equal(1, 2));\n' > "$work2/tray/bad.test.mjs"
+git -C "$work2" add tray/bad.test.mjs
+assert "staging tray/ runs node --test tray/*.test.mjs" exits 1 bash -c "cd '$work2' && '$repo/.githooks/pre-commit'"
+assert "... names the tray tests"                       grep -q "tray's node tests fails" "$scratch/out"
+
 merged() { (cd "$work" && PATH="$scratch/bin:$PATH" "$repo/.githooks/post-merge"); }
 printf '#!/bin/sh\necho "$*" > "%s/call"\n' "$scratch" > "$scratch/bin/graphify"; chmod +x "$scratch/bin/graphify"
 assert "a merge succeeds"                           exits 0 merged

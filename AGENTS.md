@@ -44,6 +44,10 @@ Publishing a snapshot of `main` to GitHub (no history, one-way): see `docs/agent
 
 Single-context: one `GLOSSARY.md` at the repo root and ADRs in `docs/adr/`. See `docs/agents/domain.md`.
 
+### Documentation
+
+Writing or changing a page for people (README, `docs/users/`, `docs/operations/`, `docs/developers/`, a package README), or changing behaviour one describes: see `docs/agents/documentation.md`.
+
 ### Diagrams
 
 For Mermaid diagrams to render reliably on the first attempt across all chat and markdown viewers:

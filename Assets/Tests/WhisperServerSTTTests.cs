@@ -206,6 +206,84 @@ public class WhisperServerSTTTests
         Assert.That(text, Is.EqualTo("And so, my fellow Americans, ask not what your country can do"));
     }
 
+    [Test]
+    public async Task TranscribeAsync_InCableMode_OmitsAuthorizationHeader()
+    {
+        var savedConfig = XrClawConfig.Current;
+        var savedToken = Environment.GetEnvironmentVariable("OPENCLAW_GATEWAY_TOKEN");
+        try
+        {
+            XrClawConfig.Current = new XrClawConfig();
+            Environment.SetEnvironmentVariable("OPENCLAW_GATEWAY_TOKEN", "test-secret-token");
+
+            await stt.TranscribeAsync(new float[16], 16000);
+
+            Assert.That(server.LastRequest.Authorization, Is.Null);
+        }
+        finally
+        {
+            XrClawConfig.Current = savedConfig;
+            Environment.SetEnvironmentVariable("OPENCLAW_GATEWAY_TOKEN", savedToken);
+        }
+    }
+
+    [Test]
+    public async Task TranscribeAsync_InWifiMode_SendsBearerTokenOverHttpsWithTrustedCa()
+    {
+        var savedConfig = XrClawConfig.Current;
+        var savedToken = Environment.GetEnvironmentVariable("OPENCLAW_GATEWAY_TOKEN");
+        using var ca = TestCertAuthority.Create("XRClaw Whisper Test CA");
+        using var leaf = ca.IssueServerCert(System.Net.IPAddress.Loopback);
+        using var tlsServer = new FakeTlsServer(leaf) { ResponseBody = "{\"text\":\" Hi TLS\\n\"}" };
+        try
+        {
+            XrClawConfig.Current = XrClawConfig.Parse(
+                "{ \"serviceHost\": \"127.0.0.1\", \"httpsPort\": " + tlsServer.Port + " }", out _);
+            XrClawTlsTrust.Current = XrClawTlsTrust.FromPem(ca.CaPem);
+            Environment.SetEnvironmentVariable("OPENCLAW_GATEWAY_TOKEN", "wifi-secret-token");
+            TestUtil.SetField(stt, "baseUrl", "http://127.0.0.1:8080");
+
+            var text = (await stt.TranscribeAsync(new float[16], 16000)).Text;
+
+            Assert.That(text, Is.EqualTo("Hi TLS"));
+            Assert.That(tlsServer.LastPath, Is.EqualTo("/whisper/inference"));
+            Assert.That(tlsServer.LastAuthorization, Is.EqualTo("Bearer wifi-secret-token"));
+        }
+        finally
+        {
+            XrClawConfig.Current = savedConfig;
+            XrClawTlsTrust.Current = null;
+            Environment.SetEnvironmentVariable("OPENCLAW_GATEWAY_TOKEN", savedToken);
+        }
+    }
+
+    [Test]
+    public async Task TranscribeAsync_InWifiMode_WithUntrustedCa_FailsClosed()
+    {
+        var savedConfig = XrClawConfig.Current;
+        using var ca = TestCertAuthority.Create("XRClaw Whisper Test CA");
+        using var leaf = ca.IssueServerCert(System.Net.IPAddress.Loopback);
+        using var tlsServer = new FakeTlsServer(leaf) { ResponseBody = "{\"text\":\" Hi TLS\\n\"}" };
+        UnityEngine.TestTools.LogAssert.ignoreFailingMessages = true;
+        try
+        {
+            XrClawConfig.Current = XrClawConfig.Parse(
+                "{ \"serviceHost\": \"127.0.0.1\", \"httpsPort\": " + tlsServer.Port + " }", out _);
+            XrClawTlsTrust.Current = XrClawTlsTrust.None;
+            TestUtil.SetField(stt, "baseUrl", "http://127.0.0.1:8080");
+
+            var error = await Catch(() => stt.TranscribeAsync(new float[16], 16000));
+
+            Assert.That(error, Is.Not.Null);
+        }
+        finally
+        {
+            UnityEngine.TestTools.LogAssert.ignoreFailingMessages = false;
+            XrClawConfig.Current = savedConfig;
+            XrClawTlsTrust.Current = null;
+        }
+    }
+
     static async Task<Exception> Catch(Func<Awaitable<Transcription>> action)
     {
         try

@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
-# Before a commit that changes Markdown, checks that every relative link and image resolves (tools/check-docs.sh).
-# Before a commit that changes a shell script (start-xr-claw-services.sh, tools/**.sh), checks its syntax and runs tools/test/*-test.sh
-# (about 15 s; they run on the working tree, not on the staged content).
+# Before a commit that changes Markdown, checks links, anchors, Mermaid diagrams and filler phrases (tools/check-docs.sh).
+# Before a commit that changes Markdown, the settings window's UXML or the plugin manifest, checks that docs/users/settings.md and
+# openclaw-plugin/README.md still list every settings tab and plugin tool (tools/check-docs-sync.sh).
+# Before a commit that changes a shell script (start-xr-claw-services.sh, xr-claw-autostart.sh, tools/**.sh, xr-claw-server-package/*.sh),
+# checks its syntax and runs, in parallel, the tools/test/*-test.sh that name one of those scripts or are staged themselves (all of them
+# with XRCLAW_ALL_TESTS=1). They run on the working tree, not on the staged content.
+# Before a commit that changes tray/, runs node --test tray/*.test.mjs.
 # Before any commit, checks that no staged file or C# type is named with a multi-word term of a GLOSSARY.md `_Avoid_:` line (tools/check-avoid-terms.sh).
 # Before a commit that deletes a C# file, checks that no doc still names its class in backticks (tools/check-deleted-names.sh).
 # Before a commit that changes C# code, checks that no `is { } x` or `is X x` follows a Unity lookup (tools/check-fake-null.sh).
@@ -22,14 +26,41 @@ run_test() {
     exit 1
 }
 
-staged_sh=$(git diff --cached --name-only --diff-filter=ACMR -- 'start-xr-claw-services.sh' 'tools/*.sh')
+staged_sh=$(git diff --cached --name-only --diff-filter=ACMR -- 'start-xr-claw-services.sh' 'xr-claw-autostart.sh' 'tools/*.sh' 'xr-claw-server-package/*.sh')
 if [ -n "$staged_sh" ]; then
     while IFS= read -r f; do
         bash -n "$f" || { echo "pre-commit: $f has a syntax error; commit stopped."; exit 1; }
     done <<< "$staged_sh"
+    # A test runs when it is staged or names a staged script (a test that stubs a script names it, too); XRCLAW_ALL_TESTS=1 runs all (#431).
+    tests=()
     for t in tools/test/*-test.sh; do
-        run_test "$t" env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE bash "$t"
+        if [ -n "${XRCLAW_ALL_TESTS:-}" ] || grep -qxF "$t" <<< "$staged_sh"; then tests+=("$t"); continue; fi
+        while IFS= read -r f; do
+            grep -qF -- "$(basename "$f")" "$t" && { tests+=("$t"); break; }
+        done <<< "$staged_sh"
     done
+    # In parallel: the tests mostly wait (macOS checks the first run of each new script), so 12 at once take about a third of the time (#431).
+    results=$(mktemp -d)
+    [ "${#tests[@]}" -eq 0 ] || printf '%s\n' "${tests[@]}" | env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE xargs -P 12 -I{} \
+        sh -c 'bash "$1" > "$2/$(basename "$1").out" 2>&1 || touch "$2/$(basename "$1").fail"' _ {} "$results"
+    for t in ${tests[@]+"${tests[@]}"}; do
+        [ -e "$results/$(basename "$t").fail" ] || continue
+        echo "pre-commit: $t fails; commit stopped. The end of its output:"
+        grep -v '^ok' "$results/$(basename "$t").out" | tail -20
+        rm -rf "$results"
+        exit 1
+    done
+    rm -rf "$results"
+fi
+
+staged_tray=$(git diff --cached --name-only --diff-filter=ACMR -- 'tray/')
+if [ -n "$staged_tray" ] && command -v node >/dev/null; then
+    shopt -s nullglob
+    tray_tests=(tray/*.test.mjs)
+    shopt -u nullglob
+    if [ "${#tray_tests[@]}" -gt 0 ]; then
+        run_test "tray's node tests" node --test "${tray_tests[@]}"
+    fi
 fi
 
 staged_plugin=$(git diff --cached --name-only --diff-filter=ACMR -- 'openclaw-plugin/')
@@ -60,7 +91,13 @@ tools/check-deleted-names.sh || {
 }
 
 [ -z "$(git diff --cached --name-only --diff-filter=ACMR -- '*.md')" ] || tools/check-docs.sh || {
-    echo "pre-commit: a relative link in the staged Markdown does not resolve; commit stopped."
+    echo "pre-commit: the staged Markdown breaks a documentation rule (above); commit stopped."
+    exit 1
+}
+
+[ -z "$(git diff --cached --name-only --diff-filter=ACMRD -- '*.md' 'Assets/UI/SettingsWindow.uxml' 'openclaw-plugin/openclaw.plugin.json')" ] \
+    || tools/check-docs-sync.sh || {
+    echo "pre-commit: the docs no longer list what the code has (above); commit stopped."
     exit 1
 }
 

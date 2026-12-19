@@ -1,0 +1,5 @@
+ui/installer-model.mjs
+src-tauri/target
+src-tauri/target.noindex/
+src-tauri/gen/
+src-tauri/icons/

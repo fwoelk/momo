@@ -1,36 +1,36 @@
-% High-level system architecture, drawn at column width with 8 pt text.
+% High-level system architecture, drawn at column width with 6.4 pt text (80 % of 8 pt).
 % Needs \usepackage{tikz} and \usetikzlibrary{positioning} in the preamble.
 \begin{tikzpicture}[
-    font=\footnotesize,
+    font=\fontsize{6.4}{7.7}\selectfont,
     box/.style={draw, rounded corners=2pt, align=left, inner sep=4pt,
                 text width=#1},
     box/.default=0.45\columnwidth,
     link/.style={thick},
-    proto/.style={font=\scriptsize, align=center, fill=white, inner sep=1.5pt}
+    proto/.style={font=\fontsize{5.6}{6.7}\selectfont, align=center, fill=white, inner sep=1.5pt}
 ]
 \node[box=0.55\columnwidth] (headset) {%
-    \textbf{XR Claw client} (headset or Editor)\\
+    \textbf{XR Claw Client} (headset or editor)\\
     User interface\\
-    VAD (heuristic)\\
+    Voice activity detection (heuristic)\\
     Affect engine};
 
 \node[box, below=9mm of headset.south, anchor=north east, xshift=-1.5mm] (local) {%
     \textbf{XR Claw Server}\\
-    Speech-to-text with VAD\\
-    TTS\\
+    Speech-to-text\\
+    Text-to-speech\\
     Speaker recognition\\
     Voice emotion};
 
 \node[box, below=9mm of headset.south, anchor=north west, xshift=1.5mm] (cloud) {%
     \textbf{OpenClaw Server}\\
-    OpenClaw: agent Momo,\\
-    memory, tools, web search};
+    Agent Runtime (Momo) with\\
+    memory, tools, web-search, \ldots};
 
 \node[box, below=4mm of cloud] (provider) {%
-    \textbf{Inference provider}\\
+    \textbf{Inference Provider}\\
     LLM};
 
-\draw[link] (headset.south -| local) -- node[proto] {HTTP (Wi-Fi)} (local);
+\draw[link] (headset.south -| local) -- node[proto] {HTTPS (Wi-Fi)} (local);
 \draw[link] (headset.south -| cloud) -- node[proto] {WebSocket (SSH tunnel)} (cloud);
 \draw[link] (cloud) -- (provider);
 \end{tikzpicture}

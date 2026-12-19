@@ -1,0 +1,23 @@
+XR Claw Installer v1.2.3
+@@ step 1 start System check
+
+== System check
+@@ step 1 part macOS version
+@@ step 1 result ok macOS 15.2 on Apple silicon
+@@ step 1 part An administrator account
+@@ step 1 result ok felix is an administrator
+@@ step 1 part Homebrew
+@@ step 1 result ok Homebrew
+@@ step 1 part Free disk space
+@@ step 1 result ok 102 GB of disk space free
+@@ step 1 part Internet connection
+@@ step 1 result ok Internet connection
+@@ step 1 part Existing installation and VM
+@@ installed folder /Library/Application Support/XRClaw
+@@ installed vm Running
+@@ installed autostart off
+@@ answer XRCLAW_MODEL_URL https://llm.example.org/v1
+@@ answer XRCLAW_MODEL site/small
+@@ step 1 result ok XR Claw v1.2.3 in /Library/Application Support/XRClaw
+@@ step 1 done
+@@ existing same v1.2.3

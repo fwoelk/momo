@@ -1,0 +1,23 @@
+XR Claw Installer v1.2.3
+@@ step 1 start System check
+
+== System check
+@@ step 1 part macOS version
+@@ step 1 result ok macOS 15.2 on Apple silicon
+@@ step 1 part An administrator account
+@@ step 1 result ok felix is an administrator
+@@ step 1 part Homebrew
+@@ step 1 result ok Homebrew
+@@ step 1 part Free disk space
+@@ step 1 result ok 102 GB of disk space free
+@@ step 1 part Internet connection
+@@ step 1 result ok Internet connection
+@@ step 1 part Existing installation and VM
+@@ installed folder /Library/Application Support/XRClaw
+@@ installed vm Running
+@@ installed autostart off
+@@ installed uninstaller sudo "/Library/Application Support/XRClaw/server/uninstall-xr-claw-server.sh"
+@@ existing newer v1.3.0
+
+XR Claw Installer: XR Claw v1.3.0 is installed, newer than this installer's v1.2.3. Going back is not offered: uninstall it first (XR Claw menu > About XR Claw > Uninstall XR Claw…).
+@@ step 1 failed XR Claw v1.3.0 is installed, newer than this installer's v1.2.3. Going back is not offered: uninstall it first (XR Claw menu > About XR Claw > Uninstall XR Claw…).

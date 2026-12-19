@@ -1,5 +1,7 @@
+using System.Collections;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 using UnityEngine.UIElements;
 
 // The TTS tab in the panel of the settings window (#279): its elements are found by name in SettingsWindow.uxml.
@@ -292,5 +294,29 @@ public class TtsTabTests
         settings.SelectLanguage("Auto");
         tab.Refresh();
         Assert.That(Shown(Find("LanguageWarning")), Is.False);
+    }
+
+    // The window is opened by a click, so the tab is bound while an event is dispatched and the sliders' events wait (#420).
+    [UnityTest]
+    public IEnumerator BindingDuringAClick_KeepsTheSpeed()
+    {
+        var root = new GameObject("WindowRoot");
+        try
+        {
+            var bound = new TtsSettings(stt);
+            var settingsWindow = new SettingsWindow(root.transform, () => false, v => null, v => new TtsTab(v, bound), null, null);
+            var button = Find(TtsTab.ResetName);
+            button.RegisterCallback<PointerDownEvent>(_ => settingsWindow.Open = true);
+            TestUtil.Send<PointerDownEvent>(button);
+            yield return null;
+            yield return null;
+
+            Assert.That(settingsWindow.View.Ready, Is.True);
+            Assert.That(bound.Speed, Is.EqualTo(1.0f));
+        }
+        finally
+        {
+            Object.Destroy(root);
+        }
     }
 }

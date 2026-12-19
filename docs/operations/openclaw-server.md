@@ -1,85 +1,94 @@
 # OpenClaw Server
 
-The OpenClaw Server runs OpenClaw with Momo's agents and provides the OpenClaw API on its loopback port 18789. The XR Claw Server reaches it through an SSH tunnel.
+The OpenClaw Server runs OpenClaw with Momo's two agents and serves the OpenClaw API on its loopback port 18789. The XR Claw Server reaches it only through an SSH tunnel. Install it with the [installer](../Installation.md) (VM on the Mac) or the [OpenClaw Server package](../../openclaw-server-package/README.md) (any Ubuntu host).
 
-The agent-facing side of this — reusing the tunnel to call OpenClaw Server methods, read and patch config, probe sessions — is [docs/agents/openclaw-server.md](../agents/openclaw-server.md).
+| Agent | Serves | Persona deployed from |
+| --- | --- | --- |
+| `xrclaw-dev` | the Unity Editor, dev builds and patches | the working tree |
+| `xrclaw` | release (demo) builds | a release tag |
 
-The tools take the SSH target (`<user>@<host>`, or `<user>@<host>:<port>` for another SSH port, which they pass to `ssh` as `ssh://<user>@<host>:<port>`) from the environment variable `OPENCLAW_GATEWAY_SSH`, or from the first line of the untracked file `UserSettings/OpenClawGatewaySsh.txt` (`tools/openclaw-server-ssh.sh`). They stop when neither is set.
+Each agent has its own workspace and memory ([ADR 0026](../adr/0026-parallel-demo-and-development-environments.md)); the model, plugin and sandbox are shared.
 
-On the OpenClaw Server, the workspaces and the plugin live under the SSH user's home directory (`~/openclaw-workspaces/<agent>`, `~/openclaw-plugins/xrclaw`). The tools take that directory as `/home/<user>` (`OPENCLAW_HOME`, set by `tools/openclaw-server-ssh.sh`).
+## Connecting
 
-## Installation
+| Setting | From (a variable wins over the file) |
+| --- | --- |
+| SSH target `user@host` or `user@host:port` | `OPENCLAW_SSH`, or the first line of `UserSettings/OpenClawSsh.txt`; no default |
+| token (scopes `operator.read`, `operator.write`; `operator.admin` to change the thinking level) | `OPENCLAW_GATEWAY_TOKEN`, or `UserSettings/OpenClawToken.txt` (not committed) |
 
-A new OpenClaw Server on a server, a VM or a Docker container: the [installation guide](../Installation.md).
-
-## OpenClaw Server package and test container
-
-- **Package** (`dist/xr-claw-openclaw-server-<version>.tar.gz`, built by `tools/build-openclaw-server-package.sh`, [ADR 0030](../adr/0030-hand-the-gateway-to-other-sites-as-install-script-and-config-template.md)): `install.sh`, config template, plugin and persona core of the checkout, named after `git describe --tags --dirty`, refused if it holds a secret. It is committed, and updated with every release. Its [README](../../openclaw-server-package/README.md) describes the installer: model endpoint variables and detection, re-runs, what leaves the OpenClaw Server.
-- **Installer:** it configures the OpenClaw 2026.10.10 that is already installed, run as the user who installed it, with rootless Podman; the OpenClaw Server is a systemd user service on loopback port 18789. It installs both agents of [ADR 0026](../adr/0026-parallel-demo-and-development-environments.md): `xrclaw-dev` (Editor, dev builds) and `xrclaw` (demo builds). A re-run keeps the config and the token and asks nothing.
-- **Test container:** systemd is PID 1, since the OpenClaw Server is a systemd user service. It runs privileged, because systemd and rootless Podman run inside: for a test only.
-  - `--cgroupns=private` (no `/sys/fs/cgroup` mount): systemd can hand the `pids` controller to `openclaw`; otherwise Podman stops with "the requested cgroup controller `pids` is not available".
-  - `-v xrclaw-gw-home:/home`: Podman's overlay storage needs a real file system below it; on the container's own overlay every container start fails with "Invalid argument". Without `docker volume rm xrclaw-gw-home`, a new container starts with the old install.
-  - Port 2222 on the laptop's loopback is the container's SSH server. A new container has a new host key: `ssh-keygen -R "[127.0.0.1]:2222"`.
-  - Too little free disk is usually the Docker VM's disk: `docker system df` shows it, `docker builder prune` frees it.
-- **SSH target with a port:** `user@host:port` in `OPENCLAW_GATEWAY_SSH` or `UserSettings/OpenClawGatewaySsh.txt`; the tools pass it to `ssh` as `ssh://user@host:port`.
-- **Variables win over files:** `OPENCLAW_GATEWAY_SSH` and `OPENCLAW_GATEWAY_TOKEN` override both files, for `start-xr-claw-services.sh` and for an Editor started from that terminal. Unity Hub does not read the shell profile.
-
-## Startup
+Unity Hub does not read your shell profile: an Editor sees the variables only when started from that terminal. `./start-xr-claw-services.sh` opens and keeps the tunnel; by hand it is
 
 ```sh
-ssh -N -L 18789:127.0.0.1:18789 "$OPENCLAW_GATEWAY_SSH"
+ssh -N -L 18789:127.0.0.1:18789 "ssh://$OPENCLAW_SSH"
 ```
 
-`./start-xr-claw-services.sh` opens this tunnel for you and keeps it open. The target in `OPENCLAW_GATEWAY_SSH` is `user@host[:port]` of the OpenClaw Server, from the environment or `UserSettings/OpenClawGatewaySsh.txt`; it has no default.
+On the server, workspaces and plugin live under the SSH user's home: `~/openclaw-workspaces/<agent>`, `~/openclaw-plugins/xrclaw` (`OPENCLAW_HOME`, set by `tools/openclaw-server-ssh.sh`).
 
-## Agent and LLM
+## How the client talks to the agent
 
-The chat goes over the OpenClaw Server's WebSocket ([ADR 0015](../adr/0015-send-the-chat-over-the-gateway-websocket.md)): `OpenClawAgentSession` subscribes to the agent session and sends every message as a run of its own, whose reply streams back. The OpenClaw Server's token comes from the environment variable `OPENCLAW_GATEWAY_TOKEN` or the file `UserSettings/OpenClawToken.txt` (not committed) and needs the scopes `operator.read` and `operator.write`. `OpenClawClient` selects the agent by the environment ([ADR 0026](../adr/0026-parallel-demo-and-development-environments.md)): `openclaw/xrclaw-dev` for dev, `openclaw/xrclaw` for demo. A headset build fixes it (a release is demo, a dev build or patch is dev); in the Editor `"environment"` in `UserSettings/xrclaw.json` sets it, otherwise the dropdown on `OpenClawClient`, Dev in the repo. All users share one agent session, also across restarts ([ADR 0010](../adr/0010-recognize-users-by-voice-and-leave-user-memory-to-the-agent.md)). The Model dropdown in the General tab of the settings window sets the LLM of that agent session, for every client; what it offers and shows is described in `ModelSettings`.
+```mermaid
+sequenceDiagram
+    participant C as XR Claw client
+    participant G as OpenClaw Server
+    participant A as agent
+    C->>G: chat.send with cue line and words
+    G->>A: run
+    A-->>G: report_emotion and other tool calls
+    G-->>C: reply streamed as events of the run
+    Note over C: speaks sentence by sentence
+```
 
-Every message starts with a cue line that tells the agent who speaks and whether a conversation starts; it is neither shown nor spoken ([ADR 0014](../adr/0014-pass-cues-in-a-cue-line-and-signals-as-gateway-tool-calls.md)). At the start the chat shows the last messages of the agent session, and Momo opens the conversation by itself. The Clear button empties the chat panel; the agent session, with what the agent remembers, stays. Slash commands in a message, such as `/model`, are run by the OpenClaw Server; turning that off needs `operator.admin`.
+- The chat runs over the OpenClaw WebSocket ([ADR 0015](../adr/0015-send-the-chat-over-the-gateway-websocket.md)); every message is a run of its own whose reply streams back (`OpenClawAgentSession`).
+- Every message starts with a **cue line**, neither shown nor spoken: who speaks, whether a conversation starts, the voice emotion, open workspace items ([ADR 0014](../adr/0014-pass-cues-in-a-cue-line-and-signals-as-gateway-tool-calls.md), `Cue`, `ConversationStart`; how a message is taken, sent and answered: `Pipeline`).
+- **Signals** from the agent are calls of the plugin's tools, read from the session's messages: `report_user` ends an introduction, `report_emotion`, `gesture`, workspace items and more ([plugin tools](../../openclaw-plugin/README.md)).
+- Before a tool that reaches outside, the reply starts with a **holding remark** ([ADR 0012](../adr/0012-announce-tool-use-with-a-holding-remark-marked-in-the-streamed-reply.md), `StreamedReply`, `AgentVoice`).
+- All users share **one agent session**, across restarts ([ADR 0010](../adr/0010-recognize-users-by-voice-and-leave-user-memory-to-the-agent.md)). At start the chat shows its last messages and Momo opens the conversation. The Model dropdown (General tab) sets the session's LLM for every client (`ModelSettings`).
+- Slash commands such as `/model` in a message are run by the OpenClaw Server; turning that off needs `operator.admin`.
+- The agent is chosen by environment (`OpenClawClient`): a release is demo, a dev build or patch is dev; in the Editor `"environment"` in `UserSettings/xrclaw.json`, else the dropdown on `OpenClawClient` (Dev in the repo).
 
-Details: the summaries of `OpenClawAgentSession`, `OpenClawClient`, `Cue`, `ConversationStart` and `Pipeline` (how a message is taken, sent and answered).
+## Plugin
 
-## Holding remarks and signals
+The plugin `xrclaw` (`openclaw-plugin/`) gives the agent its XR Claw tools. Install it once, with the tunnel running:
 
-The reply is shown and spoken while it streams in, sentence by sentence. Before a tool that reaches outside, such as a web search, the agent says a holding remark; it is simply the start of the reply ([ADR 0012](../adr/0012-announce-tool-use-with-a-holding-remark-marked-in-the-streamed-reply.md), [ADR 0014](../adr/0014-pass-cues-in-a-cue-line-and-signals-as-gateway-tool-calls.md), `agent/AGENTS.md`). Details: the summaries of `StreamedReply` and `AgentVoice`.
+1. `./tools/deploy-agent.sh --plugin openclaw/xrclaw-dev`. The first time it ends with "Plugin xrclaw built, but not installed".
+2. On the server, link it and allow its tools for both agents: the commands are in the [plugin README](../../openclaw-plugin/README.md#installing-or-updating-the-tool-allowlist-on-the-openclaw-server), which lists the current tools. The ClawHub review warning is expected for a local plugin; no restart is needed.
+3. Check: `openclaw plugins inspect xrclaw --runtime` shows `Status: loaded` and the tools.
 
-What the agent tells the XR Claw client besides what it says comes as calls of its tools, which the OpenClaw plugin `xrclaw` in `openclaw-plugin/` adds ([ADR 0014](../adr/0014-pass-cues-in-a-cue-line-and-signals-as-gateway-tool-calls.md)): `report_user(name, consent)` ends an introduction. `OpenClawAgentSession` reads the calls from the messages of the agent session it subscribes to. `./tools/deploy-agent.sh` also deploys the plugin, after it has been installed once (see below).
+After that, `./tools/deploy-agent.sh` copies, builds and reloads the plugin on every deploy to `xrclaw`, and on a deploy to `xrclaw-dev` with `--plugin`.
 
-## OpenClaw plugin
-
-The plugin `xrclaw` (`openclaw-plugin/`) is installed on the OpenClaw Server once; afterwards `./tools/deploy-agent.sh` copies it (see its header for when) to `~/openclaw-plugins/xrclaw`, builds it there and reloads it. To install it, with the tunnel of `./start-xr-claw-services.sh` running:
-
-1. Run `./tools/deploy-agent.sh --plugin openclaw/xrclaw-dev`. The first time, it ends with "Plugin xrclaw built, but not installed".
-2. On the OpenClaw Server (`ssh "$OPENCLAW_GATEWAY_SSH"`, then `export PATH=$HOME/.npm-global/bin:$PATH`), link the plugin and allow its tools for both agents, `xrclaw` and `xrclaw-dev`, whose tool profiles and sandbox policies admit only the tools they name ([openclaw-plugin/README.md](../../openclaw-plugin/README.md) lists the current tools):
-   ```sh
-   openclaw plugins install --link --force ~/openclaw-plugins/xrclaw
-   for a in xrclaw xrclaw-dev; do
-     openclaw config set agents.entries.$a.tools.alsoAllow '["group:web","group:runtime","report_user"]' --strict-json
-     openclaw config set agents.entries.$a.tools.sandbox.tools.alsoAllow '["group:web","report_user"]' --strict-json
-   done
-   ```
-   The install warns that the source is outside ClawHub review; that is expected for a local plugin. Both changes apply without restarting the OpenClaw Server.
-3. Check that the plugin is loaded and has its tool: `openclaw plugins inspect xrclaw --runtime` shows `Status: loaded` and `report_user` under `Tools`.
-
-Without the plugin the agent cannot end an introduction, so every message of a new user keeps arriving as `unknown voice`. The plugin's own README is [openclaw-plugin/README.md](../../openclaw-plugin/README.md).
+> [!TIP]
+> **Every message of a new user arrives as `unknown voice`?** The plugin or its `report_user` tool is missing: the agent cannot end the introduction.
 
 ## Persona
 
-The `xrclaw` agent plays **Momo** ([ADR 0011](../adr/0011-give-the-agent-a-fixed-persona-core-kept-in-this-repo.md)). Its persona core is in `agent/` (`SOUL.md`, `IDENTITY.md`, `AGENTS.md`); edit it here, not on the OpenClaw Server, and deploy it with the tunnel of `./start-xr-claw-services.sh` running:
+Momo's persona core is `agent/` (`SOUL.md`, `IDENTITY.md`, `AGENTS.md`, `skills/`) ([ADR 0011](../adr/0011-give-the-agent-a-fixed-persona-core-kept-in-this-repo.md)). Edit it here, never on the server, and deploy with the tunnel running:
 
 ```sh
-./tools/deploy-agent.sh openclaw/xrclaw-dev                 # development agent, from the working tree
-./tools/deploy-agent.sh --tag v0.4.0 openclaw/xrclaw        # demo agent, from a release tag
+./tools/deploy-agent.sh openclaw/xrclaw-dev              # dev agent, from the working tree
+./tools/deploy-agent.sh --tag v0.4.0 openclaw/xrclaw     # demo agent, from a release tag
 ```
 
-Each environment has its own agent and workspace ([ADR 0026](../adr/0026-parallel-demo-and-development-environments.md)); a deploy to one never touches the other. The flags are described in the header of `tools/deploy-agent.sh`.
-The script copies the files into the agent's workspace (`~/openclaw-workspaces/<agent>`), overwriting them, and commits them in the workspace's git repo. It leaves alone what the agent writes itself: `self/SOUL.md` (what Momo adds to its persona, loaded by the OpenClaw Server hook `bootstrap-extra-files`), `MEMORY.md`, `USER.md` and `memory/`.
+A deploy touches one agent only. It overwrites the persona files in the workspace and commits them to the workspace's git repo, and leaves what Momo writes herself: `self/SOUL.md` (loaded by the `bootstrap-extra-files` hook), `MEMORY.md`, `USER.md`, `memory/`. Flags: the header of `tools/deploy-agent.sh`.
 
 ## Reply style
 
-Momo's replies are spoken, so `SOUL.md` asks for one to three sentences of plain spoken text; LLMs do not always follow. `SpokenText` removes markdown and emoji from every reply and writes symbols out for the voice, but does not shorten replies. How well the agent keeps to the style is measured per LLM, in fresh probe sessions (issue #35):
+Replies are spoken, so `SOUL.md` asks for one to three sentences of plain text; LLMs do not always comply. `SpokenText` strips markdown and emoji and spells out symbols, but does not shorten. Measure how well an LLM keeps the style, in fresh probe sessions:
 
 ```sh
 uv run tools/agent/measure_style.py [--show]
 ```
+
+## Package and test container
+
+The package `dist/xr-claw-openclaw-server-<version>.tar.gz` (`tools/build-openclaw-server-package.sh`, [ADR 0030](../adr/0030-hand-the-gateway-to-other-sites-as-install-script-and-config-template.md)) holds `install.sh`, the config template, plugin and persona of the checkout. It is named by `git describe --tags --dirty --always`, refused if it holds a secret, committed, and rebuilt every release. Its installer configures an installed OpenClaw 2026.10.10 as a systemd user service with rootless Podman; a re-run keeps config and token and asks nothing.
+
+To test it in Docker, the container runs systemd as PID 1, privileged (test only):
+
+| Flag or command | Why |
+| --- | --- |
+| `--cgroupns=private` (no `/sys/fs/cgroup` mount) | systemd can delegate `pids`; otherwise Podman fails with "the requested cgroup controller `pids` is not available" |
+| `-v xrclaw-gw-home:/home` | Podman's overlay needs a real file system ("Invalid argument" otherwise). `docker volume rm xrclaw-gw-home` for a clean install. |
+| SSH on `127.0.0.1:2222` | a new container has a new host key: `ssh-keygen -R "[127.0.0.1]:2222"` |
+| disk full | usually the Docker VM: `docker system df`, `docker builder prune` |
+
+Calling the OpenClaw API, reading and patching its config, probing sessions: [agent runbook](../agents/openclaw-server.md).

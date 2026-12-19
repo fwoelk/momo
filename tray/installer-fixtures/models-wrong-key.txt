@@ -1,0 +1,5 @@
+XR Claw Installer v1.2.3
+Base URL: from XRCLAW_MODEL_URL
+API key: from XRCLAW_MODEL_API_KEY
+install.sh: cannot use https://llm.example.org/v1: curl: (22) The requested URL returned error: 401
+@@ models failed the endpoint refuses the API key

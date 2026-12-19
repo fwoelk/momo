@@ -1,0 +1,8 @@
+node_modules/
+src-tauri/target
+src-tauri/target.noindex/
+src-tauri/gen/
+src-tauri/icons/
+ui/tray-model.mjs
+ui/tray-probes.mjs
+ui/icon.png

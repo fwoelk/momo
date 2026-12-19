@@ -4,6 +4,23 @@ All notable changes to XR Claw. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### Added
+- The XR Claw Installer (#149, ADR 0033): the release carries `XRClaw-<version>.dmg`. Drag `XR Claw.app` to Applications, allow it once, and a Terminal window sets up everything: the OpenClaw Server in the VM `openclaw`, the XR Claw Server, autostart and, if you wish, the XR Claw client on the headset. Opening a later version upgrades; the VM, Momo's memory, the token and your voiceprints are kept. `./uninstall-xr-claw-server.sh` in the install folder asks per group what to remove.
+- `./xr-claw-autostart.sh enable --keep` keeps cable mode and the voiceprints file of the installed job (#412).
+- The XR Claw Tray switches between cable mode and Wi-Fi mode (#456): **Switch to Cable Mode…** / **Switch to Wi-Fi Mode…** in the tray menu, below Headset, active while the headset is plugged in. The XR Claw Server and the XR Claw clients on the headset switch together (your settings in them stay), and a failure leaves both in the old mode; `tools/switch-mode.sh wifi|cable` does the same by hand. In cable mode each plug-in of the headset maps its ports again. `./xr-claw-autostart.sh enable` takes `--wifi` after `--keep`.
+- `install-xr-claw-headset.sh --wait` shows the next missing step (connect, developer mode, allow USB debugging) and goes on by itself (#412).
+
+### Changed
+- The headset's service recovery window appears 0.9 m in front of you at eye level once the head is tracked, lists each missing service with its own hint at the status window's text size, can be moved by its handle, returns in front after a recentre, and comes back when a service stops later (#408).
+- **Action needed:** releases no longer carry the XR Claw Server package `xr-claw-server-<version>.tar.gz`: use the DMG (#412). The OpenClaw Server package stays.
+- `install.sh` of the OpenClaw Server asks for the model again when the agents never answered with the new config (#412).
+- **Action needed:** the SSH target of the OpenClaw Server has one setting, `OPENCLAW_SSH=user@host[:port]` (#395). Rename the variable `OPENCLAW_GATEWAY_SSH` to `OPENCLAW_SSH` and the file `UserSettings/OpenClawGatewaySsh.txt` to `UserSettings/OpenClawSsh.txt`, and replace `GW_USER`, `GW_HOST` and `GW_PORT` in `~/.zshrc` by `export OPENCLAW_SSH=user@host:port`. The old names are no longer read. With autostart on, run `./xr-claw-autostart.sh enable` again. `OPENCLAW_GATEWAY_TOKEN` keeps its name.
+
+### Fixed
+- The XR Claw Installer's DMG always opens with its background, which shows how to allow the installer (#475); in v0.6.0-beta1 it was missing.
+- macOS no longer asks each new account to allow "Python" to find devices on local networks (#458): the voice analysis server and the TTS server looked up the name of their own address at start.
+- The speed of the voice no longer drops to 0.5× by itself (#420): opening the Settings window could set it. A 0.5× that is already saved stays; press Reset in the TTS tab.
+
 ## [0.5.1] - 2026-12-16
 
 ### Fixed

@@ -152,6 +152,18 @@
 .tts-reset-row { flex-direction: row; justify-content: center; align-items: center; min-height: 30px; }
 .tts-reset { width: 130px; height: 28px; padding: 0; -unity-text-align: middle-center; }
 
+/* The card of the pause that ends an utterance (#373): the title, the value and the reset button in one row, the slider below
+   with the ends of its range under it. */
+.pause-head { flex-direction: row; align-items: center; }
+.pause-title { flex-grow: 1; }
+.pause-value { width: 45px; }
+.pause-reset { width: 24px; height: 20px; margin-left: 8px; padding: 0; border-radius: 8px; background-color: rgb(223, 226, 232); font-size: 11px; -unity-font-style: bold; -unity-text-align: middle-center; }
+.pause-reset:hover { background-color: rgb(214, 217, 223); }
+.pause-reset:active { background-color: rgb(175, 177, 182); }
+.disabled .pause-reset { background-color: rgb(205, 208, 213); }
+.pause-ends { flex-direction: row; justify-content: space-between; font-size: 12px; }
+.section--stack > .pause-ends { margin-top: 0; }
+
 /* The VAD tab (#280), in the cards of the General tab. The plot is 190 high: the meter at its left, 120 wide, its scale from 8 above
    the plot's bottom (VadTimeline.PlotBottom) to its top; the timeline from 24 right of the meter to the plot's right edge. The bar is
    8 from the meter's left and 16 wide; the ticks cross it by 3 on each side; the labels stand 6 right of it, 14 high. The code places
